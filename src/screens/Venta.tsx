@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { Text } from 'react-native';
+import { hoy, MEDIOS_PAGO, registrarVenta } from '../data';
+import { accion, useApp } from '../ctx';
+import { Aviso, Boton, Campo, Opciones, Pantalla, fmt$, st } from '../ui';
+
+export default function Venta() {
+  const { api, mes, maestros, usuario } = useApp();
+  const [fecha, setFecha] = useState(hoy());
+  const [cliente, setCliente] = useState('Consumidor final');
+  const [codigo, setCodigo] = useState('');
+  const [cantidad, setCantidad] = useState('');
+  const [precio, setPrecio] = useState('');
+  const [medio, setMedio] = useState('EFECTIVO');
+  const [e, setE] = useState({ cargando: false, ok: '', error: '' });
+
+  const elegirProducto = (c: string) => {
+    setCodigo(c);
+    const p = maestros.productos.find((x) => x.codigo === c);
+    if (p?.precio) setPrecio(String(p.precio));
+  };
+  const cant = Number(cantidad.replace(',', '.')) || 0;
+  const pu = Number(precio.replace(',', '.')) || 0;
+
+  const guardar = () => accion(setE, async () => {
+    if (!codigo) throw new Error('Elegí un producto');
+    if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
+    const cobrado = medio !== 'CUENTA CORRIENTE';
+    const nro = await registrarVenta(api, mes, { fecha, cliente, codigo, cantidad: cant, precio: pu, medio, cobrado, usuario });
+    setCantidad('');
+    return `Venta ${nro} guardada (${fmt$(cant * pu)})`;
+  });
+
+  return (
+    <Pantalla titulo="Nueva venta">
+      <Opciones label="Cliente" valor={cliente} onChange={setCliente}
+        opciones={[{ valor: 'Consumidor final' }, ...maestros.clientes.map((c) => ({ valor: c.nombre }))]} />
+      <Opciones label="Producto" valor={codigo} onChange={elegirProducto}
+        opciones={maestros.productos.map((p) => ({ valor: p.codigo, texto: `${p.nombre} ${p.presentacion}` }))} />
+      <Campo label="Cantidad" value={cantidad} onChange={setCantidad} numero />
+      <Campo label="Precio unitario" value={precio} onChange={setPrecio} numero />
+      <Opciones label="Medio de pago" valor={medio} onChange={setMedio} opciones={MEDIOS_PAGO.map((m) => ({ valor: m }))} />
+      <Campo label="Fecha (AAAA-MM-DD)" value={fecha} onChange={setFecha} />
+      <Text style={[st.label, { fontSize: 16 }]}>Total: {fmt$(cant * pu)}</Text>
+      <Boton texto="Guardar venta" onPress={guardar} cargando={e.cargando} deshabilitado={mes.estado === 'CERRADO'} />
+      <Aviso tipo="ok" texto={e.ok} />
+      <Aviso tipo="error" texto={e.error} />
+    </Pantalla>
+  );
+}

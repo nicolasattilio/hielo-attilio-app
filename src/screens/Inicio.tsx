@@ -1,0 +1,57 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { leerResumen, type Resumen } from '../data';
+import { useApp } from '../ctx';
+import { Aviso, Boton, C, Pantalla, fmt$, st } from '../ui';
+
+export default function Inicio() {
+  const { api, mes, maestros } = useApp();
+  const [r, setR] = useState<Resumen | null>(null);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    setError('');
+    try { setR(await leerResumen(api, mes)); } catch (e) { setError(String(e)); }
+    setCargando(false);
+  }, [api, mes]);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const nombre = (c: string) => {
+    const p = maestros.productos.find((x) => x.codigo === c);
+    return p ? `${p.nombre} ${p.presentacion}` : c;
+  };
+
+  return (
+    <Pantalla titulo={`Mes ${mes.clave} · ${mes.estado}`}>
+      <Aviso tipo="error" texto={error} />
+      {r && (
+        <>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Stock actual</Text>
+            {r.stock.map((f) => {
+              const min = maestros.productos.find((p) => p.codigo === f.codigo)?.stockMinimo ?? 0;
+              const bajo = min > 0 && f.final < min;
+              return (
+                <View key={f.codigo} style={st.fila}>
+                  <Text>{nombre(f.codigo)}</Text>
+                  <Text style={{ fontWeight: '700', color: bajo ? C.rojo : '#000' }}>{f.final}{bajo ? ' (bajo)' : ''}</Text>
+                </View>
+              );
+            })}
+          </View>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Resultado del mes</Text>
+            <View style={st.fila}><Text>Ventas</Text><Text>{fmt$(r.ventas)}</Text></View>
+            <View style={st.fila}><Text>Cobrado</Text><Text>{fmt$(r.cobrado)}</Text></View>
+            <View style={st.fila}><Text>Pendiente de cobro</Text><Text>{fmt$(r.pendiente)}</Text></View>
+            <View style={st.fila}><Text>Gastos</Text><Text>{fmt$(r.gastos)}</Text></View>
+            <View style={st.fila}><Text style={{ fontWeight: '700' }}>Resultado</Text><Text style={{ fontWeight: '700', color: r.resultado < 0 ? C.rojo : C.verde }}>{fmt$(r.resultado)}</Text></View>
+          </View>
+        </>
+      )}
+      <Boton texto="Actualizar" onPress={cargar} cargando={cargando} />
+    </Pantalla>
+  );
+}

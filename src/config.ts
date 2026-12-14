@@ -1,0 +1,21 @@
+// Configuración de la app. Completar los Client ID de Google (ver README.md).
+export const GOOGLE = {
+  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
+  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
+  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
+  scopes: [
+    'https://www.googleapis.com/auth/spreadsheets',
+    'https://www.googleapis.com/auth/drive',
+  ],
+};
+
+// Planillas en el Drive de la empresa.
+export const DRIVE = {
+  rootFolderId: '1OxVobZo3eKYggLJIUXKkxt8IANZH2EsG', // "Hielo Attilio - Gestión"
+  maestrosId: '1qo8FA6TzC8gND-_QpkeDj2SjBmm2POsonlxXC65rPVQ', // "Maestros"
+};
+
+export const MESES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];

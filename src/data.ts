@@ -1,0 +1,204 @@
+// Lógica de negocio sobre las planillas: un archivo por mes + "Maestros".
+import { DRIVE, MESES } from './config';
+import { GoogleApi } from './google';
+
+export type Producto = { codigo: string; nombre: string; presentacion: string; precio: number; stockMinimo: number };
+export type Cliente = { codigo: string; nombre: string };
+export type Mes = { clave: string; nombre: string; id: string; estado: 'ABIERTO' | 'CERRADO' };
+export type Maestros = {
+  productos: Producto[];
+  clientes: Cliente[];
+  proveedores: string[];
+  categorias: string[];
+  meses: { clave: string; archivo: string; estado: string }[];
+};
+export type StockFila = { codigo: string; inicial: number; produccion: number; ventas: number; mermas: number; ajustes: number; final: number };
+export type Resumen = {
+  clave: string;
+  estado: string;
+  stock: StockFila[];
+  ventas: number;
+  cobrado: number;
+  pendiente: number;
+  gastos: number;
+  resultado: number;
+};
+
+export const TIPOS_MOV = ['PRODUCCION', 'MERMA', 'AJUSTE+', 'AJUSTE-'] as const;
+export const MEDIOS_PAGO = ['EFECTIVO', 'TRANSFERENCIA', 'MERCADOPAGO', 'CUENTA CORRIENTE'];
+
+const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
+const s = (v: unknown) => (v == null ? '' : String(v));
+
+export const hoy = () => new Date().toISOString().slice(0, 10);
+export const nombreMes = (clave: string) => `${clave} ${MESES[Number(clave.slice(5, 7)) - 1]}`;
+export const mesSiguiente = (clave: string) => {
+  let [y, m] = clave.split('-').map(Number);
+  m += 1;
+  if (m > 12) { m = 1; y += 1; }
+  return `${y}-${String(m).padStart(2, '0')}`;
+};
+
+export async function cargarMaestros(api: GoogleApi): Promise<Maestros> {
+  const [prod, cli, prov, cat, meses] = await api.batchGet(DRIVE.maestrosId, [
+    'Productos!A2:H', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:A", 'Meses!A2:E',
+  ]);
+  return {
+    productos: prod
+      .filter((r) => s(r[0]) && s(r[7]).toUpperCase() !== 'NO')
+      .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]), presentacion: s(r[2]), precio: n(r[4]), stockMinimo: n(r[6]) })),
+    clientes: cli
+      .filter((r) => s(r[1]) && s(r[7]).toUpperCase() !== 'NO')
+      .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]) })),
+    proveedores: prov.filter((r) => s(r[1]) && s(r[5]).toUpperCase() !== 'NO').map((r) => s(r[1])),
+    categorias: cat.map((r) => s(r[0])).filter(Boolean),
+    meses: meses.filter((r) => s(r[0])).map((r) => ({ clave: s(r[0]), archivo: s(r[1]), estado: s(r[2]) })),
+  };
+}
+
+async function carpetaAnio(api: GoogleApi, anio: string, crear: boolean) {
+  const f = await api.findFile(anio, DRIVE.rootFolderId, true);
+  if (f) return f.id;
+  if (!crear) throw new Error(`No existe la carpeta ${anio}`);
+  return (await api.createFolder(anio, DRIVE.rootFolderId)).id;
+}
+
+export async function abrirMes(api: GoogleApi, m: Maestros, clave?: string): Promise<Mes> {
+  const reg = clave
+    ? m.meses.find((x) => x.clave === clave)
+    : [...m.meses].reverse().find((x) => x.estado.toUpperCase() === 'ABIERTO') ?? m.meses[m.meses.length - 1];
+  if (!reg) throw new Error('No hay meses cargados en Maestros > Meses');
+  const folder = await carpetaAnio(api, reg.clave.slice(0, 4), false);
+  const nombre = reg.archivo || nombreMes(reg.clave);
+  const f = await api.findFile(nombre, folder);
+  if (!f) throw new Error(`No encontré la planilla "${nombre}"`);
+  return { clave: reg.clave, nombre, id: f.id, estado: reg.estado.toUpperCase() === 'CERRADO' ? 'CERRADO' : 'ABIERTO' };
+}
+
+function asegurarAbierto(mes: Mes) {
+  if (mes.estado === 'CERRADO') throw new Error(`El mes ${mes.clave} está cerrado`);
+}
+
+export async function registrarMovimiento(
+  api: GoogleApi, mes: Mes,
+  mov: { fecha: string; codigo: string; tipo: string; cantidad: number; referencia?: string; usuario: string; obs?: string },
+) {
+  asegurarAbierto(mes);
+  await api.append(mes.id, "'Movimientos stock'!A:G", [
+    [mov.fecha, mov.codigo, mov.tipo, mov.cantidad, mov.referencia ?? '', mov.usuario, mov.obs ?? ''],
+  ]);
+}
+
+export async function registrarVenta(
+  api: GoogleApi, mes: Mes,
+  v: { fecha: string; cliente: string; codigo: string; cantidad: number; precio: number; medio: string; cobrado: boolean; usuario: string },
+) {
+  asegurarAbierto(mes);
+  const nro = 'V' + new Date().toISOString().replace(/\D/g, '').slice(2, 14);
+  await api.append(mes.id, 'Ventas!A:J', [[
+    v.fecha, nro, v.cliente, v.codigo, v.cantidad, v.precio, v.cantidad * v.precio, v.medio,
+    v.cobrado ? 'COBRADO' : 'PENDIENTE', v.usuario,
+  ]]);
+  await registrarMovimiento(api, mes, {
+    fecha: v.fecha, codigo: v.codigo, tipo: 'VENTA', cantidad: v.cantidad, referencia: nro, usuario: v.usuario,
+  });
+  return nro;
+}
+
+export async function registrarGasto(
+  api: GoogleApi, mes: Mes,
+  g: { fecha: string; categoria: string; proveedor: string; detalle: string; monto: number; medio: string; comprobante: string; usuario: string },
+) {
+  asegurarAbierto(mes);
+  await api.append(mes.id, 'Gastos!A:H', [[g.fecha, g.categoria, g.proveedor, g.detalle, g.monto, g.medio, g.comprobante, g.usuario]]);
+}
+
+export async function registrarCobro(
+  api: GoogleApi, mes: Mes,
+  c: { fecha: string; cliente: string; nroVenta: string; monto: number; medio: string; usuario: string },
+) {
+  asegurarAbierto(mes);
+  await api.append(mes.id, 'Cobros!A:F', [[c.fecha, c.cliente, c.nroVenta, c.monto, c.medio, c.usuario]]);
+}
+
+export async function leerResumen(api: GoogleApi, mes: Mes): Promise<Resumen> {
+  const rows = await api.getValues(mes.id, 'Cierre!A1:G100');
+  const stock: StockFila[] = [];
+  let i = rows.findIndex((r) => s(r[0]) === 'Codigo') + 1;
+  for (; i > 0 && i < rows.length && s(rows[i]?.[0]); i++) {
+    const r = rows[i];
+    stock.push({ codigo: s(r[0]), inicial: n(r[1]), produccion: n(r[2]), ventas: n(r[3]), mermas: n(r[4]), ajustes: n(r[5]), final: n(r[6]) });
+  }
+  const val = (label: string) => n(rows.find((r) => s(r[0]) === label)?.[1]);
+  return {
+    clave: s(rows[0]?.[1]) || mes.clave,
+    estado: s(rows[0]?.[3]) || mes.estado,
+    stock,
+    ventas: val('Ventas totales'),
+    cobrado: val('Cobrado en el mes'),
+    pendiente: val('Pendiente de cobro'),
+    gastos: val('Gastos totales'),
+    resultado: val('Resultado del mes'),
+  };
+}
+
+/** Arma la hoja "Cierre" completa (con fórmulas) para la lista de productos dada. */
+export function hojaCierre(clave: string, codigos: string[]): (string | number)[][] {
+  const M = "'Movimientos stock'!";
+  const sumTipo = (r: number, t: string) => `SUMIFS(${M}D:D,${M}B:B,A${r},${M}C:C,"${t}")`;
+  const out: (string | number)[][] = [
+    ['CIERRE DEL MES', `'${clave}`, 'Estado:', 'ABIERTO', '', '', ''],
+    ['', '', '', '', '', '', ''],
+    ['Codigo', 'Stock inicial', 'Produccion', 'Ventas', 'Mermas', 'Ajustes', 'Stock final'],
+  ];
+  codigos.forEach((c, k) => {
+    const r = 4 + k;
+    out.push([
+      c,
+      `=SUMIFS('Stock inicial'!B:B,'Stock inicial'!A:A,A${r})`,
+      `=${sumTipo(r, 'PRODUCCION')}`,
+      `=${sumTipo(r, 'VENTA')}`,
+      `=${sumTipo(r, 'MERMA')}`,
+      `=${sumTipo(r, 'AJUSTE+')}-${sumTipo(r, 'AJUSTE-')}`,
+      `=B${r}+C${r}-D${r}-E${r}+F${r}`,
+    ]);
+  });
+  const base = out.length + 2; // fila (1-based) de "Ventas totales"
+  out.push(['', '', '', '', '', '', ''], ['RESULTADO', '', '', '', '', '', '']);
+  out.push(
+    ['Ventas totales', '=SUM(Ventas!G:G)', '', '', '', '', ''],
+    ['Cobrado en el mes', '=SUMIFS(Ventas!G:G,Ventas!I:I,"COBRADO")+SUM(Cobros!D:D)', '', '', '', '', ''],
+    ['Pendiente de cobro', '=SUMIFS(Ventas!G:G,Ventas!I:I,"PENDIENTE")-SUM(Cobros!D:D)', '', '', '', '', ''],
+    ['Gastos totales', '=SUM(Gastos!E:E)', '', '', '', '', ''],
+    ['Resultado del mes', `=B${base + 1}-B${base + 4}`, '', '', '', '', ''],
+  );
+  return out;
+}
+
+/**
+ * Cierra el mes: crea la planilla del mes siguiente (copia vacía), le pasa el stock final
+ * como stock inicial y marca el mes actual como CERRADO en la planilla y en Maestros.
+ */
+export async function cerrarMes(api: GoogleApi, m: Maestros, mes: Mes, usuario: string): Promise<Mes> {
+  asegurarAbierto(mes);
+  const resumen = await leerResumen(api, mes);
+  const finales = new Map(resumen.stock.map((f) => [f.codigo, f.final]));
+  const codigos = Array.from(new Set([...m.productos.map((p) => p.codigo), ...resumen.stock.map((f) => f.codigo)]));
+
+  const sig = mesSiguiente(mes.clave);
+  const nombre = nombreMes(sig);
+  const folder = await carpetaAnio(api, sig.slice(0, 4), true);
+  if (await api.findFile(nombre, folder)) throw new Error(`Ya existe la planilla "${nombre}"`);
+
+  const { id } = await api.copyFile(mes.id, nombre, folder);
+  await api.clear(id, ["'Stock inicial'!A2:B", "'Movimientos stock'!A2:G", 'Ventas!A2:J', 'Gastos!A2:H', 'Cobros!A2:F', 'Cierre!A1:G200']);
+  await api.update(id, "'Stock inicial'!A2", codigos.map((c) => [c, finales.get(c) ?? 0]));
+  await api.update(id, 'Cierre!A1', hojaCierre(sig, codigos));
+
+  await api.update(mes.id, 'Cierre!D1', [['CERRADO']]);
+  const fila = m.meses.findIndex((x) => x.clave === mes.clave) + 2;
+  if (fila >= 2) await api.update(DRIVE.maestrosId, `Meses!C${fila}:E${fila}`, [['CERRADO', hoy(), usuario]]);
+  await api.append(DRIVE.maestrosId, 'Meses!A:E', [[`'${sig}`, nombre, 'ABIERTO', '', '']]);
+
+  return { clave: sig, nombre, id, estado: 'ABIERTO' };
+}
