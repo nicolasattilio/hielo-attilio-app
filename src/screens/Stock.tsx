@@ -58,7 +58,7 @@ export default function Stock() {
           <Campo label="Monto pagado (opcional, se carga como gasto Bolsas)" value={monto} onChange={setMonto} numero />
           {Number(monto) > 0 && (
             <Opciones label="Medio de pago" valor={medio} onChange={setMedio}
-              opciones={MEDIOS_PAGO.filter((m) => m !== 'CUENTA CORRIENTE').map((m) => ({ valor: m }))} />
+              opciones={MEDIOS_PAGO.map((m) => ({ valor: m }))} />
           )}
         </>
       )}

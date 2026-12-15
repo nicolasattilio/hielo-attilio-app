@@ -18,6 +18,8 @@ var CLIENT_IDS = [
 // ---- Permisos por perfil ---------------------------------------------------------
 // Hojas de Maestros que puede leer cada perfil (Usuarios solo ADMIN).
 var MAESTROS_LECTURA = ['Productos', 'Insumos', 'Clientes', 'Proveedores', 'Categorias gasto', 'Meses'];
+// Hojas de Maestros que se escriben al cerrar el mes.
+var HOJAS_CIERRE = ['Meses', 'Estadisticas', 'Estadisticas productos', 'Repartos'];
 var PERMISOS = {
   ADMIN: { todo: true },
   OPERADOR: {
@@ -28,11 +30,11 @@ var PERMISOS = {
     cierre: false,
   },
   CONTABLE: {
-    leerMaestros: MAESTROS_LECTURA.concat(['Estadisticas', 'Estadisticas productos']),
+    leerMaestros: MAESTROS_LECTURA.concat(['Estadisticas', 'Estadisticas productos', 'Reparto', 'Repartos']),
     leerMes: ['Stock inicial', 'Movimientos stock', 'Ventas', 'Gastos', 'Cobros', 'Cierre'],
-    agregarMes: ['Gastos', 'Cobros'],
+    agregarMes: ['Gastos'],
     agregarMaestros: [],
-    cierre: true, // copiar planilla, crear carpeta, limpiar/actualizar, escribir Meses y Estadisticas
+    cierre: true, // copiar planilla, crear carpeta, limpiar/actualizar, escribir Meses, Estadisticas y Repartos
   },
 };
 
@@ -123,7 +125,7 @@ function puedeAgregar_(u, id, rango) {
   if (p.todo) return;
   var h = hoja_(rango);
   if (id === MAESTROS_ID) {
-    if (p.cierre && ['Meses', 'Estadisticas', 'Estadisticas productos'].indexOf(h) >= 0) return;
+    if (p.cierre && HOJAS_CIERRE.indexOf(h) >= 0) return;
     if (p.agregarMaestros.indexOf(h) >= 0) return;
   } else {
     if (p.agregarMes.indexOf(h) >= 0) return;
@@ -137,7 +139,7 @@ function puedeModificar_(u, id, rango) {
   if (p.todo) return;
   if (!p.cierre) throw new Error('Tu perfil no puede modificar datos');
   var h = hoja_(rango);
-  if (id === MAESTROS_ID && ['Meses', 'Estadisticas', 'Estadisticas productos'].indexOf(h) < 0) {
+  if (id === MAESTROS_ID && HOJAS_CIERRE.indexOf(h) < 0) {
     throw new Error('Tu perfil no puede modificar ' + h);
   }
 }

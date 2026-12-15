@@ -25,7 +25,7 @@ export default function Venta() {
   const guardar = () => accion(setE, async () => {
     if (!codigo) throw new Error('Elegí un producto');
     if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
-    const cobrado = medio !== 'CUENTA CORRIENTE';
+    const cobrado = true;
     const nro = await registrarVenta(api, mes, { fecha, cliente, codigo, cantidad: cant, precio: pu, medio, cobrado, usuario });
     setCantidad('');
     return `Venta ${nro} guardada (${fmt$(cant * pu)})`;

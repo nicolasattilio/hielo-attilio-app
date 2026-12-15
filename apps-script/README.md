@@ -24,4 +24,4 @@ Versión: Nueva versión > Implementar**. La URL no cambia.
 |---|---|---|
 | ADMIN | todo | todo |
 | OPERADOR | Productos, Insumos, Clientes, Meses, stock y cierre del mes | movimientos de stock, ventas, compras de bolsas |
-| CONTABLE | todo menos Usuarios | gastos, cobros y cierre de mes |
+| CONTABLE | todo menos Usuarios | gastos y cierre de mes (estadísticas y reparto) |

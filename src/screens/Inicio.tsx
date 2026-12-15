@@ -57,8 +57,6 @@ export default function Inicio() {
             <View style={st.card}>
               <Text style={{ fontWeight: '700' }}>Resultado del mes</Text>
               <View style={st.fila}><Text>Ventas</Text><Text>{fmt$(r.ventas)}</Text></View>
-              <View style={st.fila}><Text>Cobrado</Text><Text>{fmt$(r.cobrado)}</Text></View>
-              <View style={st.fila}><Text>Pendiente de cobro</Text><Text>{fmt$(r.pendiente)}</Text></View>
               <View style={st.fila}><Text>Gastos</Text><Text>{fmt$(r.gastos)}</Text></View>
               <View style={st.fila}><Text style={{ fontWeight: '700' }}>Resultado</Text><Text style={{ fontWeight: '700', color: r.resultado < 0 ? C.rojo : C.verde }}>{fmt$(r.resultado)}</Text></View>
             </View>

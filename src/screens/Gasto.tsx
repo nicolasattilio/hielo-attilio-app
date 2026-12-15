@@ -34,7 +34,7 @@ export default function Gasto() {
       )}
       <Campo label={requiereDetalle ? 'Descripción (obligatoria)' : 'Descripción (opcional)'} value={detalle} onChange={setDetalle} />
       <Campo label="Monto" value={monto} onChange={setMonto} numero />
-      <Opciones label="Medio de pago" valor={medio} onChange={setMedio} opciones={MEDIOS_PAGO.filter((m) => m !== 'CUENTA CORRIENTE').map((m) => ({ valor: m }))} />
+      <Opciones label="Medio de pago" valor={medio} onChange={setMedio} opciones={MEDIOS_PAGO.map((m) => ({ valor: m }))} />
       <Campo label="Comprobante (opcional)" value={comprobante} onChange={setComprobante} />
       <Campo label="Fecha (AAAA-MM-DD)" value={fecha} onChange={setFecha} />
       <Boton texto="Guardar gasto" onPress={guardar} cargando={e.cargando} deshabilitado={mes.estado === 'CERRADO'} />

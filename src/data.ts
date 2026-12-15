@@ -2,6 +2,7 @@
 import { DRIVE, MESES } from './config';
 import { GoogleApi } from './google';
 import { calcularEstadisticas, guardarEstadisticas } from './estadisticas';
+import { calcularReparto, guardarReparto, leerConfigReparto } from './reparto';
 
 export type Producto = { codigo: string; nombre: string; presentacion: string; precio: number; stockMinimo: number; kgUnidad: number };
 export type Insumo = { codigo: string; nombre: string; paraProducto: string; stockMinimo: number };
@@ -31,7 +32,7 @@ export type Resumen = {
 
 export const TIPOS_HIELO = ['PRODUCCION', 'AJUSTE+', 'AJUSTE-'];
 export const TIPOS_PLASTICO = ['COMPRA', 'PERDIDA', 'AJUSTE+', 'AJUSTE-'];
-export const MEDIOS_PAGO = ['EFECTIVO', 'TRANSFERENCIA', 'MERCADOPAGO', 'CUENTA CORRIENTE'];
+export const MEDIOS_PAGO = ['EFECTIVO', 'TRANSFERENCIA', 'MERCADOPAGO'];
 
 const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
 const s = (v: unknown) => (v == null ? '' : String(v));
@@ -202,6 +203,8 @@ export async function cerrarMes(api: GoogleApi, m: Maestros, mes: Mes, usuario: 
   // 1) Registro estadístico del mes que se cierra.
   await guardarEstadisticas(api, await calcularEstadisticas(api, m, mes), hoy());
   const resumen = await leerResumen(api, mes);
+  // 2) Reparto: gastos, inversión y ganancia entre socios.
+  await guardarReparto(api, calcularReparto(resumen, await leerConfigReparto(api)), hoy(), usuario);
   const finales = new Map(resumen.stock.map((f) => [f.codigo, f.final]));
   const codigos = Array.from(new Set([...m.productos.map((p) => p.codigo), ...m.insumos.map((i) => i.codigo), ...resumen.stock.map((f) => f.codigo)]));
 
@@ -232,7 +235,7 @@ export function plasticosBajos(m: Maestros, stock: StockFila[]) {
 
 /** Pestañas que ve cada perfil. */
 export const PERMISOS: Record<Perfil, string[]> = {
-  ADMIN: ['inicio', 'stock', 'venta', 'gasto', 'cobro', 'analisis', 'cierre'],
+  ADMIN: ['inicio', 'stock', 'venta', 'gasto', 'analisis', 'cierre'],
   OPERADOR: ['inicio', 'stock', 'venta'],
-  CONTABLE: ['inicio', 'gasto', 'cobro', 'analisis', 'cierre'],
+  CONTABLE: ['inicio', 'gasto', 'analisis', 'cierre'],
 };

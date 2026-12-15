@@ -12,7 +12,7 @@ Carpeta de Drive **Hielo Attilio - Gestión**:
 Se cargan en `Maestros > Usuarios` (mail de Google, nombre, perfil, activo):
 - **ADMIN**: todas las pestañas.
 - **OPERADOR**: Inicio (solo stock), Stock y Venta.
-- **CONTABLE**: Inicio, Gasto, Cobro, Análisis y Cierre.
+- **CONTABLE**: Inicio, Gasto, Análisis y Cierre.
 
 Las planillas quedan solo en el Drive del administrador: la app pasa por un Apps Script
 (`apps-script/`) que verifica el perfil de cada usuario. No hace falta compartir la carpeta.
@@ -21,9 +21,9 @@ Las planillas quedan solo en el Drive del administrador: la app pasa por un Apps
 - **Inicio**: stock actual por producto (marca en rojo lo que está bajo el mínimo) y resultado del mes.
 - **Stock**: bolsas de hielo (producción y ajustes) y bolsas plásticas vacías (compras, pérdidas y ajustes). Producir hielo descuenta solo las bolsas plásticas del mismo tamaño; avisa cuando quedan menos del mínimo (`Maestros > Insumos`).
 - **Venta**: registra la venta y descuenta el stock automáticamente. Cuenta corriente queda como pendiente.
-- **Gasto** y **Cobro**: gastos del mes y cobros de cuentas corrientes.
+- **Gasto**: gastos del mes.
 - **Análisis**: rendimiento del mes en curso (bolsas y kg producidos vs vendidos, merma, $ por kg, costo por kg, gastos por categoría) y el historial de meses cerrados.
-- **Cierre**: guarda las estadísticas del mes en `Maestros > Estadisticas` y `Estadisticas productos`, cierra el mes, crea la planilla del mes siguiente con el stock final como inicial
+- **Cierre**: muestra y registra el reparto (gastos, % de inversión y ganancia entre los dos socios, configurable en `Maestros > Reparto`, registrado en `Maestros > Repartos`), guarda las estadísticas del mes en `Maestros > Estadisticas` y `Estadisticas productos`, cierra el mes, crea la planilla del mes siguiente con el stock final como inicial
   y marca el mes como CERRADO (la app no deja cargar más en un mes cerrado).
 
 Los productos, clientes, proveedores y categorías se editan directamente en la planilla `Maestros`.
