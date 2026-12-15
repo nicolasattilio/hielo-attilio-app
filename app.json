@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hielo Attilio",
     "slug": "hielo-attilio",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

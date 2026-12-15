@@ -14,7 +14,8 @@ Se cargan en `Maestros > Usuarios` (mail de Google, nombre, perfil, activo):
 - **OPERADOR**: Inicio (solo stock), Stock y Venta.
 - **CONTABLE**: Inicio, Gasto, Cobro, Análisis y Cierre.
 
-Cada usuario además tiene que estar como *usuario de prueba* en Google Cloud y tener acceso de edición a la carpeta de Drive.
+Las planillas quedan solo en el Drive del administrador: la app pasa por un Apps Script
+(`apps-script/`) que verifica el perfil de cada usuario. No hace falta compartir la carpeta.
 
 ## Qué hace la app
 - **Inicio**: stock actual por producto (marca en rojo lo que está bajo el mínimo) y resultado del mes.
@@ -29,7 +30,7 @@ Los productos, clientes, proveedores y categorías se editan directamente en la 
 
 ## Configuración (una sola vez)
 1. Entrar a https://console.cloud.google.com con la cuenta de la empresa y crear un proyecto "Hielo Attilio".
-2. En **APIs y servicios > Biblioteca**, habilitar **Google Sheets API** y **Google Drive API**.
+2. Instalar el intermediario siguiendo `apps-script/README.md` y cargar su URL en `API_URL` (`src/config.ts` o `EXPO_PUBLIC_API_URL` en `.env`).
 3. En **Pantalla de consentimiento de OAuth**: tipo *Externo*, modo *Prueba*, y agregar como
    *usuarios de prueba* los mails de quienes van a usar la app.
 4. En **Credenciales > Crear credenciales > ID de cliente de OAuth**, crear:

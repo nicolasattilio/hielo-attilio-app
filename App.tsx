@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import { GOOGLE } from './src/config';
 import { GoogleApi } from './src/google';
-import { abrirMes, cargarMaestros, perfilDe, PERMISOS, type Maestros, type Mes, type Usuario } from './src/data';
+import { abrirMes, cargarMaestros, PERMISOS, type Maestros, type Mes, type Usuario } from './src/data';
 import { Ctx } from './src/ctx';
 import { Aviso, Boton, C } from './src/ui';
 import Inicio from './src/screens/Inicio';
@@ -59,22 +59,10 @@ export default function App() {
     setCargando(true);
     setError('');
     try {
-      let email = usuario;
-      if (!email) {
-        const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${token}` } });
-        const u = await r.json();
-        email = u.email ?? '';
-        setUsuario(email);
-      }
-      let m: Maestros;
-      try {
-        m = await cargarMaestros(api);
-      } catch (e) {
-        if (String(e).includes('403')) throw new Error(`La cuenta ${email} no tiene acceso a las planillas. Pedile al administrador que te comparta la carpeta de Drive.`);
-        throw e;
-      }
-      const u = perfilDe(m, email);
-      if (!u) throw new Error(`La cuenta ${email} no tiene un perfil asignado. Pedile al administrador que la agregue en Maestros > Usuarios.`);
+      // El servidor verifica el token y devuelve el perfil (o un error si no tiene).
+      const u = await api.yo();
+      setUsuario(u.email);
+      const m = await cargarMaestros(api);
       setCuenta(u);
       setMaestros(m);
       setMes(await abrirMes(api, m, clave));

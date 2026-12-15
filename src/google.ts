@@ -1,88 +1,59 @@
-// Cliente mínimo de Google Sheets y Drive (REST) usando el token del usuario.
-const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
-const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+// Cliente de datos: todas las lecturas/escrituras pasan por el Apps Script del administrador
+// (apps-script/Code.gs), que verifica el usuario y su perfil. La app nunca toca Drive directo.
+import { API_URL } from './config';
+
+export type Usuario = { email: string; nombre: string; perfil: 'ADMIN' | 'OPERADOR' | 'CONTABLE' };
 
 export class GoogleApi {
   constructor(private token: string) {}
 
-  private async req<T>(url: string, init: RequestInit = {}): Promise<T> {
-    const res = await fetch(url, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        'Content-Type': 'application/json',
-        ...(init.headers ?? {}),
-      },
+  private async call<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
+    if (!API_URL) throw new Error('Falta configurar la URL del Apps Script (API_URL en src/config.ts)');
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      // text/plain evita el preflight de CORS, que Apps Script no responde.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: this.token, op, args }),
     });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Google API ${res.status}: ${body.slice(0, 300)}`);
-    }
-    return (res.status === 204 ? undefined : await res.json()) as T;
+    if (!res.ok) throw new Error(`Error del servidor (${res.status})`);
+    const r = (await res.json()) as { ok: boolean; data?: T; error?: string };
+    if (!r.ok) throw new Error(r.error ?? 'Error desconocido');
+    return r.data as T;
   }
 
-  async getValues(id: string, range: string): Promise<string[][]> {
-    const r = await this.req<{ values?: string[][] }>(
-      `${SHEETS}/${id}/values/${encodeURIComponent(range)}?valueRenderOption=UNFORMATTED_VALUE`,
-    );
-    return r.values ?? [];
+  yo() {
+    return this.call<Usuario>('yo');
   }
 
-  async batchGet(id: string, ranges: string[]): Promise<string[][][]> {
-    const q = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&');
-    const r = await this.req<{ valueRanges: { values?: string[][] }[] }>(
-      `${SHEETS}/${id}/values:batchGet?${q}&valueRenderOption=UNFORMATTED_VALUE`,
-    );
-    return r.valueRanges.map((v) => v.values ?? []);
+  getValues(id: string, range: string) {
+    return this.call<string[][]>('getValues', { id, range });
+  }
+
+  batchGet(id: string, ranges: string[]) {
+    return this.call<string[][][]>('batchGet', { id, ranges });
   }
 
   async append(id: string, range: string, rows: (string | number)[][]) {
-    await this.req(
-      `${SHEETS}/${id}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
-      { method: 'POST', body: JSON.stringify({ values: rows }) },
-    );
+    await this.call('append', { id, range, rows });
   }
 
   async update(id: string, range: string, rows: (string | number)[][]) {
-    await this.req(
-      `${SHEETS}/${id}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
-      { method: 'PUT', body: JSON.stringify({ values: rows }) },
-    );
+    await this.call('update', { id, range, rows });
   }
 
   async clear(id: string, ranges: string[]) {
-    await this.req(`${SHEETS}/${id}/values:batchClear`, {
-      method: 'POST',
-      body: JSON.stringify({ ranges }),
-    });
+    await this.call('clear', { id, ranges });
   }
 
-  async findFile(name: string, parentId: string, folder = false) {
-    const mime = folder
-      ? 'application/vnd.google-apps.folder'
-      : 'application/vnd.google-apps.spreadsheet';
-    const q = `name = '${name.replace(/'/g, "\\'")}' and '${parentId}' in parents and mimeType = '${mime}' and trashed = false`;
-    const r = await this.req<{ files: { id: string; name: string }[] }>(
-      `${DRIVE}?q=${encodeURIComponent(q)}&fields=files(id,name)`,
-    );
-    return r.files[0] ?? null;
+  findFile(name: string, parentId: string, folder = false) {
+    return this.call<{ id: string; name: string } | null>('findFile', { name, parentId, folder });
   }
 
-  async createFolder(name: string, parentId: string) {
-    return this.req<{ id: string }>(`${DRIVE}?fields=id`, {
-      method: 'POST',
-      body: JSON.stringify({
-        name,
-        parents: [parentId],
-        mimeType: 'application/vnd.google-apps.folder',
-      }),
-    });
+  createFolder(name: string, parentId: string) {
+    return this.call<{ id: string }>('createFolder', { name, parentId });
   }
 
-  async copyFile(fileId: string, name: string, parentId: string) {
-    return this.req<{ id: string }>(`${DRIVE}/${fileId}/copy?fields=id`, {
-      method: 'POST',
-      body: JSON.stringify({ name, parents: [parentId] }),
-    });
+  copyFile(fileId: string, name: string, parentId: string) {
+    return this.call<{ id: string }>('copyFile', { fileId, name, parentId });
   }
 }

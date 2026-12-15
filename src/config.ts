@@ -5,11 +5,12 @@ export const GOOGLE = {
     '146856557979-8n2gjs7bsvb3fj7ina6gestbr7qm936a.apps.googleusercontent.com',
   androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
   iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
-  scopes: [
-    'https://www.googleapis.com/auth/spreadsheets',
-    'https://www.googleapis.com/auth/drive',
-  ],
+  // Solo identidad: el acceso a las planillas lo hace el Apps Script con la cuenta del administrador.
+  scopes: ['openid', 'email', 'profile'],
 };
+
+// URL del Apps Script publicado como aplicación web (ver apps-script/README.md).
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 
 // Planillas en el Drive de la empresa.
 export const DRIVE = {
