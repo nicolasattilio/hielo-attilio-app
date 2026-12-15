@@ -9,7 +9,7 @@ export type Maestros = {
   productos: Producto[];
   clientes: Cliente[];
   proveedores: string[];
-  categorias: string[];
+  categorias: { nombre: string; requiereDetalle: boolean }[];
   meses: { clave: string; archivo: string; estado: string }[];
 };
 export type StockFila = { codigo: string; inicial: number; produccion: number; ventas: number; mermas: number; ajustes: number; final: number };
@@ -41,7 +41,7 @@ export const mesSiguiente = (clave: string) => {
 
 export async function cargarMaestros(api: GoogleApi): Promise<Maestros> {
   const [prod, cli, prov, cat, meses] = await api.batchGet(DRIVE.maestrosId, [
-    'Productos!A2:H', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:A", 'Meses!A2:E',
+    'Productos!A2:H', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:B", 'Meses!A2:E',
   ]);
   return {
     productos: prod
@@ -51,7 +51,9 @@ export async function cargarMaestros(api: GoogleApi): Promise<Maestros> {
       .filter((r) => s(r[1]) && s(r[7]).toUpperCase() !== 'NO')
       .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]) })),
     proveedores: prov.filter((r) => s(r[1]) && s(r[5]).toUpperCase() !== 'NO').map((r) => s(r[1])),
-    categorias: cat.map((r) => s(r[0])).filter(Boolean),
+    categorias: cat
+      .filter((r) => s(r[0]))
+      .map((r) => ({ nombre: s(r[0]), requiereDetalle: s(r[1]).toUpperCase() === 'SI' })),
     meses: meses.filter((r) => s(r[0])).map((r) => ({ clave: s(r[0]), archivo: s(r[1]), estado: s(r[2]) })),
   };
 }

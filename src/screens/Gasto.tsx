@@ -14,9 +14,12 @@ export default function Gasto() {
   const [comprobante, setComprobante] = useState('');
   const [e, setE] = useState({ cargando: false, ok: '', error: '' });
 
+  const requiereDetalle = maestros.categorias.find((c) => c.nombre === categoria)?.requiereDetalle ?? false;
+
   const guardar = () => accion(setE, async () => {
     const m = Number(monto.replace(',', '.'));
     if (!categoria) throw new Error('Elegí una categoría');
+    if (requiereDetalle && !detalle.trim()) throw new Error(`Para "${categoria}" tenés que escribir una descripción`);
     if (!(m > 0)) throw new Error('El monto tiene que ser mayor a 0');
     await registrarGasto(api, mes, { fecha, categoria, proveedor, detalle, monto: m, medio, comprobante, usuario });
     setMonto(''); setDetalle(''); setComprobante('');
@@ -25,11 +28,11 @@ export default function Gasto() {
 
   return (
     <Pantalla titulo="Nuevo gasto">
-      <Opciones label="Categoría" valor={categoria} onChange={setCategoria} opciones={maestros.categorias.map((c) => ({ valor: c }))} />
+      <Opciones label="Categoría" valor={categoria} onChange={setCategoria} opciones={maestros.categorias.map((c) => ({ valor: c.nombre }))} />
       {maestros.proveedores.length > 0 && (
         <Opciones label="Proveedor" valor={proveedor} onChange={setProveedor} opciones={maestros.proveedores.map((p) => ({ valor: p }))} />
       )}
-      <Campo label="Detalle" value={detalle} onChange={setDetalle} />
+      <Campo label={requiereDetalle ? 'Descripción (obligatoria)' : 'Descripción (opcional)'} value={detalle} onChange={setDetalle} />
       <Campo label="Monto" value={monto} onChange={setMonto} numero />
       <Opciones label="Medio de pago" valor={medio} onChange={setMedio} opciones={MEDIOS_PAGO.filter((m) => m !== 'CUENTA CORRIENTE').map((m) => ({ valor: m }))} />
       <Campo label="Comprobante (opcional)" value={comprobante} onChange={setComprobante} />
