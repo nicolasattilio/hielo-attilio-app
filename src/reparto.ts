@@ -70,3 +70,16 @@ export async function leerReparto(api: GoogleApi, mes: string): Promise<Reparto 
     ],
   };
 }
+
+export type Fondo = { inicial: number; anterior: number; delMes: number; total: number };
+
+/**
+ * Fondo de inversión acumulado: saldo inicial (Maestros > Reparto, fila "Inversion previa")
+ * más la inversión registrada en cada mes cerrado anterior a `mes`, más la de `mes`.
+ */
+export async function leerFondo(api: GoogleApi, mes: string, inversionDelMes: number): Promise<Fondo> {
+  const [cfg, reps] = await api.batchGet(DRIVE.maestrosId, ['Reparto!A2:B', 'Repartos!A2:E']);
+  const inicial = n(cfg.find((r) => s(r[0]).trim().toLowerCase() === 'inversion previa')?.[1]);
+  const anterior = r2(inicial + reps.filter((r) => s(r[0]) && s(r[0]) < mes).reduce((a, r) => a + n(r[4]), 0));
+  return { inicial, anterior, delMes: inversionDelMes, total: r2(anterior + inversionDelMes) };
+}

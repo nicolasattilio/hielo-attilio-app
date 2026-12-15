@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { cerrarMes, leerResumen, mesSiguiente } from '../data';
-import { calcularReparto, leerConfigReparto, leerReparto, type Reparto } from '../reparto';
+import { calcularReparto, leerConfigReparto, leerFondo, leerReparto, type Fondo, type Reparto } from '../reparto';
 import { accion, useApp } from '../ctx';
 import { Aviso, Boton, C, Opciones, Pantalla, fmt$, st } from '../ui';
 
-function TarjetaReparto({ r, titulo }: { r: Reparto; titulo: string }) {
+function TarjetaReparto({ r, titulo, fondo }: { r: Reparto; titulo: string; fondo?: Fondo | null }) {
   const Fila = ({ a, b, fuerte, color }: { a: string; b: string; fuerte?: boolean; color?: string }) => (
     <View style={st.fila}>
       <Text style={fuerte ? { fontWeight: '700' } : undefined}>{a}</Text>
@@ -27,6 +27,14 @@ function TarjetaReparto({ r, titulo }: { r: Reparto; titulo: string }) {
           Lo recaudado no alcanza para cubrir gastos e inversión: faltan {fmt$(-r.ganancia)}. No hay ganancia para repartir.
         </Text>
       )}
+      {fondo && (
+        <>
+          <Text style={{ fontWeight: '700', marginTop: 8 }}>Fondo de inversión</Text>
+          <Fila a="Saldo anterior" b={fmt$(fondo.anterior)} />
+          <Fila a={`+ Inversión de ${r.mes}`} b={fmt$(fondo.delMes)} />
+          <Fila a="Total acumulado" b={fmt$(fondo.total)} fuerte />
+        </>
+      )}
     </View>
   );
 }
@@ -38,15 +46,20 @@ export default function Cierre() {
   const [verMes, setVerMes] = useState(mes.clave);
   const [reparto, setReparto] = useState<Reparto | null>(null);
   const [cerrado, setCerrado] = useState<Reparto | null>(null);
+  const [fondo, setFondo] = useState<Fondo | null>(null);
+  const [fondoCerrado, setFondoCerrado] = useState<Fondo | null>(null);
 
   const cargarReparto = useCallback(async () => {
     try {
+      let r: Reparto | null;
       if (mes.estado === 'CERRADO') {
-        setReparto(await leerReparto(api, mes.clave));
+        r = await leerReparto(api, mes.clave);
       } else {
         const [res, cfg] = await Promise.all([leerResumen(api, mes), leerConfigReparto(api)]);
-        setReparto(calcularReparto(res, cfg));
+        r = calcularReparto(res, cfg);
       }
+      setReparto(r);
+      if (r) setFondo(await leerFondo(api, r.mes, r.inversion));
     } catch (x) {
       setE({ cargando: false, ok: '', error: String(x) });
     }
@@ -56,7 +69,9 @@ export default function Cierre() {
   const cerrar = () => accion(setE, async () => {
     const anterior = mes.clave;
     const nuevo = await cerrarMes(api, maestros, mes, usuario);
-    setCerrado(await leerReparto(api, anterior));
+    const rc = await leerReparto(api, anterior);
+    setCerrado(rc);
+    if (rc) setFondoCerrado(await leerFondo(api, rc.mes, rc.inversion));
     setConfirmar(false);
     await recargar(nuevo.clave);
     setVerMes(nuevo.clave);
@@ -69,10 +84,10 @@ export default function Cierre() {
         onChange={async (c) => { setVerMes(c); setCerrado(null); await recargar(c); }}
         opciones={maestros.meses.map((m) => ({ valor: m.clave, texto: `${m.clave} (${m.estado})` }))} />
 
-      {cerrado && <TarjetaReparto r={cerrado} titulo={`Reparto registrado de ${cerrado.mes}`} />}
+      {cerrado && <TarjetaReparto r={cerrado} fondo={fondoCerrado} titulo={`Reparto registrado de ${cerrado.mes}`} />}
 
       {!cerrado && reparto && (
-        <TarjetaReparto r={reparto} titulo={mes.estado === 'CERRADO' ? `Reparto registrado de ${mes.clave}` : `Reparto de ${mes.clave} (vista previa)`} />
+        <TarjetaReparto r={reparto} fondo={fondo} titulo={mes.estado === 'CERRADO' ? `Reparto registrado de ${mes.clave}` : `Reparto de ${mes.clave} (vista previa)`} />
       )}
       {!cerrado && !reparto && mes.estado === 'CERRADO' && (
         <Text style={st.ayuda}>Este mes se cerró antes de que existiera el registro de reparto.</Text>
