@@ -5,7 +5,7 @@ import { useApp } from '../ctx';
 import { Aviso, Boton, C, Pantalla, fmt$, st } from '../ui';
 
 export default function Inicio() {
-  const { api, mes, maestros } = useApp();
+  const { api, mes, maestros, perfil } = useApp();
   const [r, setR] = useState<Resumen | null>(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -53,14 +53,16 @@ export default function Inicio() {
           )}
           {lista(r.stock.filter((f) => !esPlastico(f.codigo)), 'Stock de hielo')}
           {lista(r.stock.filter((f) => esPlastico(f.codigo)), 'Bolsas plásticas vacías')}
-          <View style={st.card}>
-            <Text style={{ fontWeight: '700' }}>Resultado del mes</Text>
-            <View style={st.fila}><Text>Ventas</Text><Text>{fmt$(r.ventas)}</Text></View>
-            <View style={st.fila}><Text>Cobrado</Text><Text>{fmt$(r.cobrado)}</Text></View>
-            <View style={st.fila}><Text>Pendiente de cobro</Text><Text>{fmt$(r.pendiente)}</Text></View>
-            <View style={st.fila}><Text>Gastos</Text><Text>{fmt$(r.gastos)}</Text></View>
-            <View style={st.fila}><Text style={{ fontWeight: '700' }}>Resultado</Text><Text style={{ fontWeight: '700', color: r.resultado < 0 ? C.rojo : C.verde }}>{fmt$(r.resultado)}</Text></View>
-          </View>
+          {perfil !== 'OPERADOR' && (
+            <View style={st.card}>
+              <Text style={{ fontWeight: '700' }}>Resultado del mes</Text>
+              <View style={st.fila}><Text>Ventas</Text><Text>{fmt$(r.ventas)}</Text></View>
+              <View style={st.fila}><Text>Cobrado</Text><Text>{fmt$(r.cobrado)}</Text></View>
+              <View style={st.fila}><Text>Pendiente de cobro</Text><Text>{fmt$(r.pendiente)}</Text></View>
+              <View style={st.fila}><Text>Gastos</Text><Text>{fmt$(r.gastos)}</Text></View>
+              <View style={st.fila}><Text style={{ fontWeight: '700' }}>Resultado</Text><Text style={{ fontWeight: '700', color: r.resultado < 0 ? C.rojo : C.verde }}>{fmt$(r.resultado)}</Text></View>
+            </View>
+          )}
         </>
       )}
       <Boton texto="Actualizar" onPress={cargar} cargando={cargando} />

@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import { GOOGLE } from './src/config';
 import { GoogleApi } from './src/google';
-import { abrirMes, cargarMaestros, type Maestros, type Mes } from './src/data';
+import { abrirMes, cargarMaestros, perfilDe, PERMISOS, type Maestros, type Mes, type Usuario } from './src/data';
 import { Ctx } from './src/ctx';
 import { Aviso, Boton, C } from './src/ui';
 import Inicio from './src/screens/Inicio';
@@ -37,6 +37,7 @@ export default function App() {
   });
   const [token, setToken] = useState<string | null>(null);
   const [usuario, setUsuario] = useState('');
+  const [cuenta, setCuenta] = useState<Usuario | null>(null);
   const [maestros, setMaestros] = useState<Maestros | null>(null);
   const [mes, setMes] = useState<Mes | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('inicio');
@@ -58,12 +59,23 @@ export default function App() {
     setCargando(true);
     setError('');
     try {
-      if (!usuario) {
+      let email = usuario;
+      if (!email) {
         const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${token}` } });
         const u = await r.json();
-        setUsuario(u.email ?? u.name ?? 'usuario');
+        email = u.email ?? '';
+        setUsuario(email);
       }
-      const m = await cargarMaestros(api);
+      let m: Maestros;
+      try {
+        m = await cargarMaestros(api);
+      } catch (e) {
+        if (String(e).includes('403')) throw new Error(`La cuenta ${email} no tiene acceso a las planillas. Pedile al administrador que te comparta la carpeta de Drive.`);
+        throw e;
+      }
+      const u = perfilDe(m, email);
+      if (!u) throw new Error(`La cuenta ${email} no tiene un perfil asignado. Pedile al administrador que la agregue en Maestros > Usuarios.`);
+      setCuenta(u);
       setMaestros(m);
       setMes(await abrirMes(api, m, clave));
     } catch (e) {
@@ -88,27 +100,35 @@ export default function App() {
     );
   }
 
-  if (!maestros || !mes || !api) {
+  const salir = () => { setToken(null); setUsuario(''); setCuenta(null); setMaestros(null); setMes(null); setTab('inicio'); };
+
+  if (!maestros || !mes || !api || !cuenta) {
     return (
       <SafeAreaView style={s.centro}>
         {cargando ? <ActivityIndicator size="large" color={C.azul} /> : null}
         <Text style={s.sub}>{cargando ? 'Cargando planillas…' : ''}</Text>
         <Aviso tipo="error" texto={error} />
         {!cargando && <Boton texto="Reintentar" onPress={() => recargar()} />}
+        {!cargando && <Boton texto="Ingresar con otra cuenta" onPress={salir} />}
       </SafeAreaView>
     );
   }
 
-  const Actual = TABS.find((t) => t.id === tab)!.C;
+  const visibles = TABS.filter((t) => PERMISOS[cuenta.perfil].includes(t.id));
+  const Actual = (visibles.find((t) => t.id === tab) ?? visibles[0]).C;
   return (
-    <Ctx.Provider value={{ api, usuario, maestros, mes, recargar }}>
+    <Ctx.Provider value={{ api, usuario, perfil: cuenta.perfil, maestros, mes, recargar }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.celeste }}>
+        <View style={s.barra}>
+          <Text style={s.barraTxt}>{cuenta.nombre || usuario} · {cuenta.perfil}</Text>
+          <Pressable onPress={salir}><Text style={[s.barraTxt, { color: C.azul }]}>Salir</Text></Pressable>
+        </View>
         <View style={{ flex: 1 }}>
           <Aviso tipo="error" texto={error} />
           <Actual key={`${tab}-${mes.clave}`} />
         </View>
         <View style={s.tabs}>
-          {TABS.map((t) => (
+          {visibles.map((t) => (
             <Pressable key={t.id} onPress={() => setTab(t.id)} style={s.tab}>
               <Text style={[s.tabTxt, tab === t.id && { color: C.azul, fontWeight: '700' }]}>{t.txt}</Text>
             </Pressable>
@@ -127,4 +147,6 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.borde, backgroundColor: '#fff' },
   tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
   tabTxt: { fontSize: 13, color: C.gris },
+  barra: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: C.borde },
+  barraTxt: { fontSize: 13, color: C.gris },
 });

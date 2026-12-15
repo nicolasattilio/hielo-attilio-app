@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react';
-import type { Maestros, Mes } from './data';
+import type { Maestros, Mes, Perfil } from './data';
 import type { GoogleApi } from './google';
 
 export type AppCtx = {
   api: GoogleApi;
   usuario: string;
+  perfil: Perfil;
   maestros: Maestros;
   mes: Mes;
   recargar: (clave?: string) => Promise<void>;

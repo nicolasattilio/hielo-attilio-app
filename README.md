@@ -8,6 +8,14 @@ Carpeta de Drive **Hielo Attilio - Gestión**:
 - `AAAA/AAAA-MM Mes` (ej. `2026/2026-12 Diciembre`): una planilla por mes con Stock inicial,
   Movimientos stock, Ventas, Gastos, Cobros y Cierre (se calcula solo).
 
+## Usuarios y perfiles
+Se cargan en `Maestros > Usuarios` (mail de Google, nombre, perfil, activo):
+- **ADMIN**: todas las pestañas.
+- **OPERADOR**: Inicio (solo stock), Stock y Venta.
+- **CONTABLE**: Inicio, Gasto, Cobro, Análisis y Cierre.
+
+Cada usuario además tiene que estar como *usuario de prueba* en Google Cloud y tener acceso de edición a la carpeta de Drive.
+
 ## Qué hace la app
 - **Inicio**: stock actual por producto (marca en rojo lo que está bajo el mínimo) y resultado del mes.
 - **Stock**: bolsas de hielo (producción y ajustes) y bolsas plásticas vacías (compras, pérdidas y ajustes). Producir hielo descuenta solo las bolsas plásticas del mismo tamaño; avisa cuando quedan menos del mínimo (`Maestros > Insumos`).

@@ -5,11 +5,14 @@ import { calcularEstadisticas, guardarEstadisticas } from './estadisticas';
 
 export type Producto = { codigo: string; nombre: string; presentacion: string; precio: number; stockMinimo: number; kgUnidad: number };
 export type Insumo = { codigo: string; nombre: string; paraProducto: string; stockMinimo: number };
+export type Perfil = 'ADMIN' | 'OPERADOR' | 'CONTABLE';
+export type Usuario = { email: string; nombre: string; perfil: Perfil };
 export type Cliente = { codigo: string; nombre: string };
 export type Mes = { clave: string; nombre: string; id: string; estado: 'ABIERTO' | 'CERRADO' };
 export type Maestros = {
   productos: Producto[];
   insumos: Insumo[];
+  usuarios: Usuario[];
   clientes: Cliente[];
   proveedores: string[];
   categorias: { nombre: string; requiereDetalle: boolean }[];
@@ -44,13 +47,16 @@ export const mesSiguiente = (clave: string) => {
 };
 
 export async function cargarMaestros(api: GoogleApi): Promise<Maestros> {
-  const [prod, cli, prov, cat, meses, ins] = await api.batchGet(DRIVE.maestrosId, [
-    'Productos!A2:I', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:B", 'Meses!A2:E', 'Insumos!A2:E',
+  const [prod, cli, prov, cat, meses, ins, usr] = await api.batchGet(DRIVE.maestrosId, [
+    'Productos!A2:I', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:B", 'Meses!A2:E', 'Insumos!A2:E', 'Usuarios!A2:D',
   ]);
   return {
     productos: prod
       .filter((r) => s(r[0]) && s(r[7]).toUpperCase() !== 'NO')
       .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]), presentacion: s(r[2]), precio: n(r[4]), stockMinimo: n(r[6]), kgUnidad: n(r[8]) })),
+    usuarios: usr
+      .filter((r) => s(r[0]) && s(r[3]).toUpperCase() !== 'NO')
+      .map((r) => ({ email: s(r[0]).trim().toLowerCase(), nombre: s(r[1]), perfil: s(r[2]).trim().toUpperCase() as Perfil })),
     insumos: ins
       .filter((r) => s(r[0]) && s(r[4]).toUpperCase() !== 'NO')
       .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]), paraProducto: s(r[2]), stockMinimo: n(r[3]) })),
@@ -226,4 +232,16 @@ export function plasticosBajos(m: Maestros, stock: StockFila[]) {
   return m.insumos
     .map((i) => ({ ...i, stock: stock.find((f) => f.codigo === i.codigo)?.final ?? 0 }))
     .filter((i) => i.stockMinimo > 0 && i.stock <= i.stockMinimo);
+}
+
+/** Pestañas que ve cada perfil. */
+export const PERMISOS: Record<Perfil, string[]> = {
+  ADMIN: ['inicio', 'stock', 'venta', 'gasto', 'cobro', 'analisis', 'cierre'],
+  OPERADOR: ['inicio', 'stock', 'venta'],
+  CONTABLE: ['inicio', 'gasto', 'cobro', 'analisis', 'cierre'],
+};
+
+export function perfilDe(m: Maestros, email: string): Usuario | null {
+  const u = m.usuarios.find((x) => x.email === email.trim().toLowerCase());
+  return u && PERMISOS[u.perfil] ? u : null;
 }
