@@ -35,7 +35,7 @@ export type Estadistica = {
 };
 
 export type EstComprador = { nombre: string; compras: number; bolsas: number; kg: number; monto: number };
-export const ENCABEZADO_COMPRADORES = ['Mes', 'Comprador', 'Compras', 'Bolsas', 'Kg', 'Monto $'];
+export const ENCABEZADO_COMPRADORES = ['Mes', 'Proveedor', 'Compras', 'Bolsas', 'Kg', 'Monto $'];
 
 export const ENCABEZADO = [
   'Mes', 'Bolsas producidas', 'Kg producidos', 'Bolsas vendidas', 'Kg vendidos', 'Plasticas compradas', 'Plasticas perdidas',

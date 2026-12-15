@@ -128,7 +128,7 @@ export async function registrarVenta(
   v: { fecha: string; comprador: string; codigo: string; cantidad: number; precio: number; medio: string; cobrado: boolean; usuario: string },
 ) {
   asegurarAbierto(mes);
-  if (!v.comprador.trim()) throw new Error('Falta el comprador');
+  if (!v.comprador.trim()) throw new Error('Falta el proveedor');
   await verificarStock(api, mes, v.codigo, v.cantidad);
   const nro = 'V' + new Date().toISOString().replace(/\D/g, '').slice(2, 14);
   await api.append(mes.id, 'Ventas!A:J', [[
@@ -250,6 +250,35 @@ export function plasticosBajos(m: Maestros, stock: StockFila[]) {
     .filter((i) => i.stockMinimo > 0 && i.stock <= i.stockMinimo);
 }
 
+// ---- Proveedores (ABM) ------------------------------------------------------------
+export type Proveedor = { fila: number; codigo: string; nombre: string; rubro: string; cuit: string; telefono: string; activo: boolean };
+
+/** Todos los proveedores (activos e inactivos) con su fila en la hoja, para el ABM. */
+export async function leerProveedores(api: GoogleApi): Promise<Proveedor[]> {
+  const rows = await api.getValues(DRIVE.maestrosId, 'Proveedores!A2:F');
+  return rows
+    .map((r, i) => ({
+      fila: i + 2, codigo: s(r[0]), nombre: s(r[1]).trim(), rubro: s(r[2]), cuit: s(r[3]), telefono: s(r[4]),
+      activo: s(r[5]).toUpperCase() !== 'NO',
+    }))
+    .filter((p) => p.nombre);
+}
+
+/** Alta (sin fila) o modificación (con fila) de un proveedor. La baja es activo = false. */
+export async function guardarProveedor(api: GoogleApi, p: Omit<Proveedor, 'fila' | 'codigo'> & { fila?: number; codigo?: string }, existentes: Proveedor[]) {
+  const nombre = p.nombre.trim().replace(/\s+/g, ' ');
+  if (!nombre) throw new Error('Falta el nombre');
+  const repetido = existentes.find((x) => x.fila !== p.fila && x.nombre.toLowerCase() === nombre.toLowerCase());
+  if (repetido) throw new Error(`Ya existe un proveedor "${repetido.nombre}"`);
+  const fila = (codigo: string) => [[codigo, nombre, p.rubro.trim(), p.cuit.trim(), p.telefono.trim(), p.activo ? 'SI' : 'NO']];
+  if (p.fila) {
+    await api.update(DRIVE.maestrosId, `Proveedores!A${p.fila}:F${p.fila}`, fila(p.codigo ?? ''));
+  } else {
+    const max = existentes.reduce((m, x) => Math.max(m, Number(x.codigo.replace(/\D/g, '')) || 0), 0);
+    await api.append(DRIVE.maestrosId, 'Proveedores!A:F', fila('PR' + String(max + 1).padStart(3, '0')));
+  }
+}
+
 /** Bolsas de hielo por debajo del stock mínimo. */
 export function hieloBajo(m: Maestros, stock: StockFila[]) {
   return m.productos
@@ -259,7 +288,7 @@ export function hieloBajo(m: Maestros, stock: StockFila[]) {
 
 /** Pestañas que ve cada perfil. */
 export const PERMISOS: Record<Perfil, string[]> = {
-  ADMIN: ['inicio', 'stock', 'venta', 'gasto', 'analisis', 'cierre'],
+  ADMIN: ['inicio', 'stock', 'venta', 'gasto', 'analisis', 'cierre', 'proveedores'],
   OPERADOR: ['inicio', 'stock', 'venta'],
-  CONTABLE: ['inicio', 'gasto', 'analisis', 'cierre'],
+  CONTABLE: ['inicio', 'gasto', 'analisis', 'cierre', 'proveedores'],
 };

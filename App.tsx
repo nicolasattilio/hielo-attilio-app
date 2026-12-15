@@ -16,6 +16,7 @@ import Venta from './src/screens/Venta';
 import Gasto from './src/screens/Gasto';
 import Cierre from './src/screens/Cierre';
 import Analisis from './src/screens/Analisis';
+import Proveedores from './src/screens/Proveedores';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -26,6 +27,7 @@ const TABS = [
   { id: 'gasto', txt: 'Gasto', C: Gasto },
   { id: 'analisis', txt: 'Análisis', C: Analisis },
   { id: 'cierre', txt: 'Cierre', C: Cierre },
+  { id: 'proveedores', txt: 'Proveed.', C: Proveedores },
 ] as const;
 
 export default function App() {
@@ -146,7 +148,7 @@ function Contenido() {
         <View style={s.tabs}>
           {visibles.map((t) => (
             <Pressable key={t.id} onPress={() => setTab(t.id)} style={s.tab}>
-              <Text style={[s.tabTxt, tab === t.id && { color: C.azul, fontWeight: '700' }]}>{t.txt}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[s.tabTxt, tab === t.id && { color: C.azul, fontWeight: '700' }]}>{t.txt}</Text>
             </Pressable>
           ))}
         </View>
@@ -161,8 +163,8 @@ const s = StyleSheet.create({
   logoImg: { width: 260, height: 212 },
   sub: { fontSize: 16, color: C.gris },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.borde, backgroundColor: '#fff' },
-  tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
-  tabTxt: { fontSize: 13, color: C.gris },
+  tab: { flex: 1, paddingVertical: 14, paddingHorizontal: 2, alignItems: 'center' },
+  tabTxt: { fontSize: 12, color: C.gris },
   barra: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: C.borde },
   barraTxt: { fontSize: 13, color: C.gris },
 });

@@ -8,6 +8,7 @@ export default function Venta() {
   const { api, mes, maestros, usuario } = useApp();
   const [fecha, setFecha] = useState(hoy());
   const [comprador, setComprador] = useState('');
+  const [busqueda, setBusqueda] = useState('');
   const [codigo, setCodigo] = useState('');
   const [cantidad, setCantidad] = useState('');
   const [precio, setPrecio] = useState('');
@@ -23,7 +24,7 @@ export default function Venta() {
   const pu = Number(precio.replace(',', '.')) || 0;
 
   const guardar = () => accion(setE, async () => {
-    if (!comprador.trim()) throw new Error('Completá quién compró');
+    if (!comprador.trim()) throw new Error('Elegí el proveedor');
     if (!codigo) throw new Error('Elegí un producto');
     if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
     const cobrado = true;
@@ -34,9 +35,11 @@ export default function Venta() {
 
   return (
     <Pantalla titulo="Nueva venta">
-      <Campo label="Comprador" value={comprador} onChange={setComprador} />
-      <Opciones label="Compradores frecuentes" valor={comprador} onChange={setComprador}
-        opciones={[{ valor: 'Consumidor final' }, ...maestros.clientes.map((c) => ({ valor: c.nombre }))]} />
+      {maestros.proveedores.length > 8 && <Campo label="Buscar proveedor" value={busqueda} onChange={setBusqueda} />}
+      <Opciones label="Proveedor" valor={comprador} onChange={setComprador}
+        opciones={['Consumidor final', ...maestros.proveedores]
+          .filter((nombre) => !busqueda.trim() || nombre === comprador || nombre.toLowerCase().includes(busqueda.trim().toLowerCase()))
+          .map((nombre) => ({ valor: nombre }))} />
       <Opciones label="Producto" valor={codigo} onChange={elegirProducto}
         opciones={maestros.productos.map((p) => ({ valor: p.codigo, texto: `${p.nombre} ${p.presentacion}` }))} />
       <Campo label="Cantidad" value={cantidad} onChange={setCantidad} numero />

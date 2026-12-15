@@ -32,8 +32,9 @@ var PERMISOS = {
   CONTABLE: {
     leerMaestros: MAESTROS_LECTURA.concat(['Estadisticas', 'Estadisticas productos', 'Estadisticas compradores', 'Reparto', 'Repartos']),
     leerMes: ['Stock inicial', 'Movimientos stock', 'Ventas', 'Gastos', 'Cobros', 'Cierre'],
-    agregarMes: ['Gastos'],
-    agregarMaestros: [],
+    agregarMes: ['Gastos', 'Movimientos stock'], // Movimientos: compra de bolsas plásticas desde Gasto
+    agregarMaestros: ['Proveedores'],
+    editarMaestros: ['Proveedores'], // ABM de proveedores
     cierre: true, // copiar planilla, crear carpeta, limpiar/actualizar, escribir Meses, Estadisticas y Repartos
   },
 };
@@ -142,8 +143,9 @@ function puedeAgregar_(u, id, rango) {
 function puedeModificar_(u, id, rango) {
   var p = PERMISOS[u.perfil];
   if (p.todo) return;
-  if (!p.cierre) throw new Error('Tu perfil no puede modificar datos');
   var h = hoja_(rango);
+  if (id === MAESTROS_ID && (p.editarMaestros || []).indexOf(h) >= 0) return;
+  if (!p.cierre) throw new Error('Tu perfil no puede modificar datos');
   if (id === MAESTROS_ID && HOJAS_CIERRE.indexOf(h) < 0) {
     throw new Error('Tu perfil no puede modificar ' + h);
   }
