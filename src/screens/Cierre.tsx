@@ -28,7 +28,7 @@ export default function Cierre() {
       ) : !confirmar ? (
         <>
           <Text style={st.ayuda}>
-            Al cerrar {mes.clave} se crea la planilla de {mesSiguiente(mes.clave)}, se pasa el stock final como stock inicial
+            Al cerrar {mes.clave} se crea la planilla de {mesSiguiente(mes.clave)}, se guardan las estadísticas del mes (pestaña Análisis), se pasa el stock final como stock inicial
             y {mes.clave} queda bloqueado para cargas desde la app.
           </Text>
           <Boton texto={`Cerrar ${mes.clave}`} onPress={() => setConfirmar(true)} />

@@ -13,7 +13,8 @@ Carpeta de Drive **Hielo Attilio - Gestión**:
 - **Stock**: carga producción, mermas y ajustes.
 - **Venta**: registra la venta y descuenta el stock automáticamente. Cuenta corriente queda como pendiente.
 - **Gasto** y **Cobro**: gastos del mes y cobros de cuentas corrientes.
-- **Cierre**: cierra el mes, crea la planilla del mes siguiente con el stock final como inicial
+- **Análisis**: rendimiento del mes en curso (bolsas y kg producidos vs vendidos, merma, $ por kg, costo por kg, gastos por categoría) y el historial de meses cerrados.
+- **Cierre**: guarda las estadísticas del mes en `Maestros > Estadisticas` y `Estadisticas productos`, cierra el mes, crea la planilla del mes siguiente con el stock final como inicial
   y marca el mes como CERRADO (la app no deja cargar más en un mes cerrado).
 
 Los productos, clientes, proveedores y categorías se editan directamente en la planilla `Maestros`.

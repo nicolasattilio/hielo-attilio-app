@@ -1,8 +1,9 @@
 // Lógica de negocio sobre las planillas: un archivo por mes + "Maestros".
 import { DRIVE, MESES } from './config';
 import { GoogleApi } from './google';
+import { calcularEstadisticas, guardarEstadisticas } from './estadisticas';
 
-export type Producto = { codigo: string; nombre: string; presentacion: string; precio: number; stockMinimo: number };
+export type Producto = { codigo: string; nombre: string; presentacion: string; precio: number; stockMinimo: number; kgUnidad: number };
 export type Cliente = { codigo: string; nombre: string };
 export type Mes = { clave: string; nombre: string; id: string; estado: 'ABIERTO' | 'CERRADO' };
 export type Maestros = {
@@ -41,12 +42,12 @@ export const mesSiguiente = (clave: string) => {
 
 export async function cargarMaestros(api: GoogleApi): Promise<Maestros> {
   const [prod, cli, prov, cat, meses] = await api.batchGet(DRIVE.maestrosId, [
-    'Productos!A2:H', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:B", 'Meses!A2:E',
+    'Productos!A2:I', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:B", 'Meses!A2:E',
   ]);
   return {
     productos: prod
       .filter((r) => s(r[0]) && s(r[7]).toUpperCase() !== 'NO')
-      .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]), presentacion: s(r[2]), precio: n(r[4]), stockMinimo: n(r[6]) })),
+      .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]), presentacion: s(r[2]), precio: n(r[4]), stockMinimo: n(r[6]), kgUnidad: n(r[8]) })),
     clientes: cli
       .filter((r) => s(r[1]) && s(r[7]).toUpperCase() !== 'NO')
       .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]) })),
@@ -183,6 +184,8 @@ export function hojaCierre(clave: string, codigos: string[]): (string | number)[
  */
 export async function cerrarMes(api: GoogleApi, m: Maestros, mes: Mes, usuario: string): Promise<Mes> {
   asegurarAbierto(mes);
+  // 1) Registro estadístico del mes que se cierra.
+  await guardarEstadisticas(api, await calcularEstadisticas(api, m, mes), hoy());
   const resumen = await leerResumen(api, mes);
   const finales = new Map(resumen.stock.map((f) => [f.codigo, f.final]));
   const codigos = Array.from(new Set([...m.productos.map((p) => p.codigo), ...resumen.stock.map((f) => f.codigo)]));

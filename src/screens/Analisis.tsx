@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { calcularEstadisticas, leerHistorial, type Estadistica } from '../estadisticas';
+import { useApp } from '../ctx';
+import { Aviso, Boton, C, Pantalla, fmt$, st } from '../ui';
+
+type Hist = Awaited<ReturnType<typeof leerHistorial>>;
+const kg = (v: number) => `${v.toLocaleString('es-AR')} kg`;
+const pc = (v: number) => `${v.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`;
+
+function Fila({ a, b, fuerte, color }: { a: string; b: string; fuerte?: boolean; color?: string }) {
+  return (
+    <View style={st.fila}>
+      <Text style={fuerte ? { fontWeight: '700' } : undefined}>{a}</Text>
+      <Text style={[fuerte ? { fontWeight: '700' } : undefined, color ? { color } : undefined]}>{b}</Text>
+    </View>
+  );
+}
+
+export default function Analisis() {
+  const { api, mes, maestros } = useApp();
+  const [e, setE] = useState<Estadistica | null>(null);
+  const [hist, setHist] = useState<Hist>([]);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setCargando(true); setError('');
+    try {
+      const [est, h] = await Promise.all([calcularEstadisticas(api, maestros, mes), leerHistorial(api)]);
+      setE(est); setHist(h);
+    } catch (x) { setError(String(x)); }
+    setCargando(false);
+  }, [api, maestros, mes]);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  return (
+    <Pantalla titulo={`Análisis ${mes.clave}${mes.estado === 'ABIERTO' ? ' (en curso)' : ''}`}>
+      <Aviso tipo="error" texto={error} />
+      {e && (
+        <>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Ingreso vs egreso de hielo</Text>
+            <Fila a="Producido" b={`${e.bolsasProducidas} bolsas · ${kg(e.kgProducidos)}`} />
+            <Fila a="Vendido" b={`${e.bolsasVendidas} bolsas · ${kg(e.kgVendidos)}`} />
+            <Fila a="Merma" b={`${e.bolsasMerma} bolsas · ${kg(e.kgMerma)}`} />
+            <Fila a="Vendido / producido" b={pc(e.pctVendido)} fuerte />
+            <Fila a="Merma / producido" b={pc(e.pctMerma)} fuerte color={e.pctMerma > 5 ? C.rojo : undefined} />
+          </View>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Plata</Text>
+            <Fila a={`Ventas (${e.cantVentas})`} b={fmt$(e.ventas)} />
+            <Fila a="Ticket promedio" b={fmt$(e.ticketPromedio)} />
+            <Fila a="Precio por kg vendido" b={fmt$(e.precioPorKg)} />
+            <Fila a="Gastos" b={fmt$(e.gastos)} />
+            {Object.entries(e.gastosPorCategoria).filter(([, v]) => v).map(([c, v]) => (
+              <Fila key={c} a={`   ${c}`} b={fmt$(v)} />
+            ))}
+            <Fila a="Costo por kg producido" b={fmt$(e.costoPorKgProducido)} />
+            <Fila a="Luz por kg producido" b={fmt$(e.luzPorKg)} />
+            <Fila a="Agua por kg producido" b={fmt$(e.aguaPorKg)} />
+            <Fila a="Gasto en bolsas por bolsa producida" b={fmt$(e.bolsasPorBolsa)} />
+            <Fila a="Resultado" b={fmt$(e.resultado)} fuerte color={e.resultado < 0 ? C.rojo : C.verde} />
+            <Fila a="Margen por kg vendido" b={fmt$(e.margenPorKg)} fuerte />
+          </View>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Por producto</Text>
+            {e.productos.map((p) => (
+              <View key={p.codigo} style={{ gap: 2, paddingVertical: 4 }}>
+                <Text style={{ fontWeight: '600' }}>{p.presentacion}</Text>
+                <Fila a="Producidas / vendidas / merma" b={`${p.producidas} / ${p.vendidas} / ${p.merma}`} />
+                <Fila a="Kg vendidos" b={kg(p.kgVendidos)} />
+                <Fila a="Ventas · precio promedio" b={`${fmt$(p.ventas)} · ${fmt$(p.precioPromedio)}`} />
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+      <View style={st.card}>
+        <Text style={{ fontWeight: '700' }}>Meses cerrados</Text>
+        {hist.length === 0 && <Text style={st.ayuda}>Todavía no hay meses cerrados. Se registran al cerrar cada mes.</Text>}
+        {hist.map((h) => (
+          <View key={h.mes} style={{ gap: 2, paddingVertical: 4 }}>
+            <Text style={{ fontWeight: '600' }}>{h.mes}</Text>
+            <Fila a="Kg producidos / vendidos" b={`${kg(h.kgProducidos)} / ${kg(h.kgVendidos)}`} />
+            <Fila a="% vendido · % merma" b={`${pc(h.pctVendido)} · ${pc(h.pctMerma)}`} />
+            <Fila a="$ por kg vendido · costo por kg" b={`${fmt$(h.precioPorKg)} · ${fmt$(h.costoPorKg)}`} />
+            <Fila a="Resultado" b={fmt$(h.resultado)} color={h.resultado < 0 ? C.rojo : C.verde} />
+          </View>
+        ))}
+      </View>
+      <Boton texto="Actualizar" onPress={cargar} cargando={cargando} />
+    </Pantalla>
+  );
+}

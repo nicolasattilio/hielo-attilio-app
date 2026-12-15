@@ -14,6 +14,7 @@ import Venta from './src/screens/Venta';
 import Gasto from './src/screens/Gasto';
 import Cobro from './src/screens/Cobro';
 import Cierre from './src/screens/Cierre';
+import Analisis from './src/screens/Analisis';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'venta', txt: 'Venta', C: Venta },
   { id: 'gasto', txt: 'Gasto', C: Gasto },
   { id: 'cobro', txt: 'Cobro', C: Cobro },
+  { id: 'analisis', txt: 'Análisis', C: Analisis },
   { id: 'cierre', txt: 'Cierre', C: Cierre },
 ] as const;
 
