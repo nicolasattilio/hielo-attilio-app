@@ -10,7 +10,9 @@ export const GOOGLE = {
 };
 
 // URL del Apps Script publicado como aplicación web (ver apps-script/README.md).
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
+export const API_URL =
+  process.env.EXPO_PUBLIC_API_URL ??
+  'https://script.google.com/macros/s/AKfycbwY5ljSUfiw-hgE1uPehvoiqw-tsNHg0JoVy4XSYPpWq2V1-l3F0Y0tSRvHmP_xbS3Erw/exec';
 
 // Planillas en el Drive de la empresa.
 export const DRIVE = {
