@@ -12,7 +12,7 @@ carpeta compartida.
 4. **Implementar > Nueva implementación** > tipo **Aplicación web**:
    - Ejecutar como: **Yo**
    - Quién tiene acceso: **Cualquier usuario**
-5. Autorizar los permisos que pide (Sheets, Drive y conexiones externas).
+5. Autorizar los permisos que pide (Sheets, Drive y conexiones externas). Solo hace falta el servicio avanzado "Google Sheets API"; Drive se usa con DriveApp.
 6. Copiar la **URL de la aplicación web** (termina en `/exec`) y cargarla en la app (`API_URL`).
 
 ## Actualizar el script

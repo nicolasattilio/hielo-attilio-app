@@ -109,13 +109,22 @@ function dentroDeCarpeta_(id) {
   if (cache.get('ok_' + id)) return true;
   var actual = id;
   for (var nivel = 0; nivel < 4; nivel++) {
-    var f = Drive.Files.get(actual, { fields: 'parents', supportsAllDrives: true });
-    var padres = f.parents || [];
+    var padres = padres_(actual);
     if (padres.indexOf(ROOT_FOLDER_ID) >= 0) { cache.put('ok_' + id, '1', 21600); return true; }
     if (!padres.length) break;
     actual = padres[0];
   }
   throw new Error('Archivo fuera de la carpeta de la empresa');
+}
+
+/** IDs de las carpetas que contienen un archivo o carpeta (con DriveApp: no depende de la versión del servicio Drive). */
+function padres_(id) {
+  var item;
+  try { item = DriveApp.getFileById(id); } catch (e) { item = DriveApp.getFolderById(id); }
+  var it = item.getParents();
+  var ids = [];
+  while (it.hasNext()) ids.push(it.next().getId());
+  return ids;
 }
 
 function puedeLeer_(u, id, rango) {
@@ -182,19 +191,24 @@ function ejecutar_(u, op, a) {
       return null;
     case 'findFile':
       dentroDeCarpeta_(a.parentId);
-      var mime = a.folder ? 'application/vnd.google-apps.folder' : 'application/vnd.google-apps.spreadsheet';
-      var q = "name = '" + String(a.name).replace(/'/g, "\\'") + "' and '" + a.parentId + "' in parents and mimeType = '" + mime + "' and trashed = false";
-      var files = Drive.Files.list({ q: q, fields: 'files(id,name)' }).files || [];
-      return files[0] || null;
+      var carpeta = DriveApp.getFolderById(a.parentId);
+      var it = a.folder ? carpeta.getFoldersByName(a.name) : carpeta.getFilesByName(a.name);
+      while (it.hasNext()) {
+        var x = it.next();
+        if (x.isTrashed()) continue;
+        if (!a.folder && x.getMimeType() !== MimeType.GOOGLE_SHEETS) continue;
+        return { id: x.getId(), name: x.getName() };
+      }
+      return null;
     case 'createFolder':
       soloCierre_(u);
       if (a.parentId !== ROOT_FOLDER_ID) throw new Error('Carpeta no permitida');
-      return { id: Drive.Files.create({ name: a.name, parents: [a.parentId], mimeType: 'application/vnd.google-apps.folder' }, null, { fields: 'id' }).id };
+      return { id: DriveApp.getFolderById(a.parentId).createFolder(a.name).getId() };
     case 'copyFile':
       soloCierre_(u);
       dentroDeCarpeta_(a.fileId);
       dentroDeCarpeta_(a.parentId);
-      return { id: Drive.Files.copy({ name: a.name, parents: [a.parentId] }, a.fileId, { fields: 'id' }).id };
+      return { id: DriveApp.getFileById(a.fileId).makeCopy(a.name, DriveApp.getFolderById(a.parentId)).getId() };
     default:
       throw new Error('Operación desconocida: ' + op);
   }
