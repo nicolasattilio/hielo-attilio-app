@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
@@ -28,6 +29,14 @@ const TABS = [
 ] as const;
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Contenido />
+    </SafeAreaProvider>
+  );
+}
+
+function Contenido() {
   const [request, response, promptAsync] = Google.useAuthRequest({
     webClientId: GOOGLE.webClientId,
     androidClientId: GOOGLE.androidClientId,
@@ -122,7 +131,7 @@ export default function App() {
   const Actual = (visibles.find((t) => t.id === tab) ?? visibles[0]).C;
   return (
     <Ctx.Provider value={{ api, usuario, perfil: cuenta.perfil, maestros, mes, recargar }}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.celeste }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
         <View style={s.barra}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Image source={require('./assets/logo.png')} style={{ width: 34, height: 28 }} resizeMode="contain" />
@@ -130,7 +139,7 @@ export default function App() {
           </View>
           <Pressable onPress={salir}><Text style={[s.barraTxt, { color: C.azul }]}>Salir</Text></Pressable>
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: C.celeste }}>
           <Aviso tipo="error" texto={error} />
           <Actual key={`${tab}-${mes.clave}`} />
         </View>
@@ -154,6 +163,6 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.borde, backgroundColor: '#fff' },
   tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
   tabTxt: { fontSize: 13, color: C.gris },
-  barra: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: C.borde },
+  barra: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: C.borde },
   barraTxt: { fontSize: 13, color: C.gris },
 });
