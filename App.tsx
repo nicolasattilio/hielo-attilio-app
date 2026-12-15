@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
@@ -75,7 +75,7 @@ export default function App() {
   if (!token) {
     return (
       <SafeAreaView style={s.centro}>
-        <Text style={s.logo}>🧊 Hielo Attilio</Text>
+        <Image source={require('./assets/logo.png')} style={s.logoImg} resizeMode="contain" accessibilityLabel="Attilios, fábrica de hielo" />
         <Text style={s.sub}>Gestión de stock y administración</Text>
         <View style={{ width: '80%' }}>
           <Boton texto="Ingresar con Google" onPress={() => promptAsync()} deshabilitado={!request} />
@@ -91,6 +91,7 @@ export default function App() {
   if (!maestros || !mes || !api || !cuenta) {
     return (
       <SafeAreaView style={s.centro}>
+        <Image source={require('./assets/logo.png')} style={s.logoImg} resizeMode="contain" />
         {cargando ? <ActivityIndicator size="large" color={C.azul} /> : null}
         <Text style={s.sub}>{cargando ? 'Cargando planillas…' : ''}</Text>
         <Aviso tipo="error" texto={error} />
@@ -106,7 +107,10 @@ export default function App() {
     <Ctx.Provider value={{ api, usuario, perfil: cuenta.perfil, maestros, mes, recargar }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.celeste }}>
         <View style={s.barra}>
-          <Text style={s.barraTxt}>{cuenta.nombre || usuario} · {cuenta.perfil}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Image source={require('./assets/logo.png')} style={{ width: 34, height: 28 }} resizeMode="contain" />
+            <Text style={s.barraTxt}>{cuenta.nombre || usuario} · {cuenta.perfil}</Text>
+          </View>
           <Pressable onPress={salir}><Text style={[s.barraTxt, { color: C.azul }]}>Salir</Text></Pressable>
         </View>
         <View style={{ flex: 1 }}>
@@ -128,7 +132,7 @@ export default function App() {
 
 const s = StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, backgroundColor: C.celeste, padding: 24 },
-  logo: { fontSize: 32, fontWeight: '800', color: C.azul },
+  logoImg: { width: 260, height: 212 },
   sub: { fontSize: 16, color: C.gris },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.borde, backgroundColor: '#fff' },
   tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <clipPath id="sinBanner"><path d="M0 0H1000V552H0Z M0 708H1000V1000H0Z" clip-rule="evenodd"/></clipPath>
+  </defs>
+  <g fill="#111">
+    <circle cx="500" cy="530" r="372"/>
+    <path d="M48 528 L122 522 L130 508 L872 500 L882 514 L956 520 L948 590 L958 650 L950 738 L878 742 L872 756 L130 760 L122 748 L44 744 L54 670 L42 610 Z"/>
+  </g>
+  <circle cx="500" cy="530" r="336" fill="#fff"/>
+  <circle cx="500" cy="530" r="321" fill="none" stroke="#1E6FD9" stroke-width="8" clip-path="url(#sinBanner)"/>
+  <path d="M86 558 L140 553 L146 542 L858 536 L864 548 L914 552 L906 615 L914 668 L908 710 L92 716 L98 640 Z" fill="#fff"/>
+  <path d="M150 545 L856 539" stroke="#111" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <g fill="#1E6FD9" transform="translate(0 28)">
+    <rect x="418" y="200" width="164" height="150" rx="30"/>
+    <rect x="328" y="338" width="170" height="146" rx="30"/>
+    <rect x="502" y="338" width="170" height="146" rx="30"/>
+  </g>
+  <g transform="translate(0 28)" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M450 228 L496 243 L550 226 M496 243 L497 305"/>
+    <path d="M356 368 L406 384 L462 370 M406 384 L404 450"/>
+    <path d="M530 368 L582 384 L640 368 M582 384 L580 450"/>
+  </g>
+  <text x="500" y="686" text-anchor="middle" font-family="Inter" font-weight="900" font-size="150" letter-spacing="6" fill="#111"
+        transform="translate(500 0) scale(0.93 1) translate(-500 0)">ATTILIOS</text>
+  <path d="M250 742 Q500 718 760 736" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <text x="500" y="790" text-anchor="middle" font-family="Inter" font-weight="800" font-size="30" letter-spacing="5" fill="#111">FÁBRICA DE HIELO</text>
+</svg>
