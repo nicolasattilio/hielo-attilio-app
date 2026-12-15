@@ -1,16 +1,14 @@
 import { useState } from 'react';
-import { hoy, registrarMovimiento, TIPOS_HIELO } from '../data';
+import { hoy, registrarMovimiento } from '../data';
 import { accion, useApp } from '../ctx';
 import { Aviso, Boton, Campo, Opciones, Pantalla } from '../ui';
 
-const ETIQUETA: Record<string, string> = { PRODUCCION: 'Producción', 'AJUSTE+': 'Ajuste +', 'AJUSTE-': 'Ajuste −' };
-
-/** Movimientos de bolsas de hielo. Las bolsas plásticas vacías entran por Gasto > Bolsas. */
+/** Carga de producción de bolsas de hielo. Las bolsas plásticas vacías entran por Gasto > Bolsas.
+ *  Las correcciones (ajustes) se hacen directo en la planilla. */
 export default function Stock() {
   const { api, mes, maestros, usuario } = useApp();
   const [fecha, setFecha] = useState(hoy());
   const [codigo, setCodigo] = useState('');
-  const [tipo, setTipo] = useState('PRODUCCION');
   const [cantidad, setCantidad] = useState('');
   const [obs, setObs] = useState('');
   const [e, setE] = useState({ cargando: false, ok: '', error: '' });
@@ -19,15 +17,13 @@ export default function Stock() {
     const cant = Number(cantidad.replace(',', '.'));
     if (!codigo) throw new Error('Elegí qué bolsa');
     if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
-    await registrarMovimiento(api, mes, { fecha, codigo, tipo, cantidad: cant, usuario, obs }, maestros);
+    await registrarMovimiento(api, mes, { fecha, codigo, tipo: 'PRODUCCION', cantidad: cant, usuario, obs }, maestros);
     setCantidad(''); setObs('');
-    const extra = tipo === 'PRODUCCION' ? ' (se descontaron las bolsas plásticas)' : '';
-    return `Guardado: ${ETIQUETA[tipo] ?? tipo} de ${cant} ${codigo}${extra}`;
+    return `Guardada la producción de ${cant} ${codigo} (se descontaron las bolsas plásticas)`;
   });
 
   return (
-    <Pantalla titulo="Movimiento de stock">
-      <Opciones label="Tipo" valor={tipo} onChange={setTipo} opciones={TIPOS_HIELO.map((t) => ({ valor: t, texto: ETIQUETA[t] ?? t }))} />
+    <Pantalla titulo="Producción">
       <Opciones label="Bolsa" valor={codigo} onChange={setCodigo}
         opciones={maestros.productos.map((p) => ({ valor: p.codigo, texto: `${p.nombre} ${p.presentacion}` }))} />
       <Campo label="Cantidad" value={cantidad} onChange={setCantidad} numero />
