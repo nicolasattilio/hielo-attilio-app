@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hielo Attilio",
     "slug": "hielosattilio",
-    "version": "0.0.13",
+    "version": "0.0.14",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -41,6 +41,11 @@
       ]
     ],
     "scheme": "hieloattilio",
-    "owner": "hieloattilios"
+    "owner": "hieloattilios",
+    "extra": {
+      "eas": {
+        "projectId": "464cff6b-7910-4d14-98de-8e5379c1cd3f"
+      }
+    }
   }
 }
