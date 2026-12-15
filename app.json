@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hielo Attilio",
     "slug": "hielo-attilio",
-    "version": "0.0.11",
+    "version": "0.0.12",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -21,7 +21,12 @@
       "package": "com.hieloattilio.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "Hielo Attilio",
+      "shortName": "Hielo Attilio",
+      "themeColor": "#FFFFFF",
+      "backgroundColor": "#FFFFFF"
     },
     "plugins": [
       "expo-web-browser",

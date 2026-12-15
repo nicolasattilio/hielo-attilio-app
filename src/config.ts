@@ -1,10 +1,10 @@
-// Configuración de la app. Completar los Client ID de Google (ver README.md).
+// Configuración de la app. Los Client ID de Google están en src/ids.json (ver README.md).
+import IDS from './ids.json';
+
 export const GOOGLE = {
-  webClientId:
-    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ??
-    '146856557979-8n2gjs7bsvb3fj7ina6gestbr7qm936a.apps.googleusercontent.com',
-  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
-  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
+  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || IDS.GOOGLE_WEB_CLIENT_ID,
+  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || IDS.GOOGLE_ANDROID_CLIENT_ID,
+  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || IDS.GOOGLE_IOS_CLIENT_ID,
   // Solo identidad: el acceso a las planillas lo hace el Apps Script con la cuenta del administrador.
   scopes: ['openid', 'email', 'profile'],
 };

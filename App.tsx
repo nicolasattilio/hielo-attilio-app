@@ -7,6 +7,7 @@ import { GOOGLE } from './src/config';
 import { GoogleApi } from './src/google';
 import { abrirMes, cargarMaestros, PERMISOS, type Maestros, type Mes, type Usuario } from './src/data';
 import { Ctx } from './src/ctx';
+import { esNativo, ingresarNativo, renovarNativo, salirNativo } from './src/authNativo';
 import { Aviso, Boton, C } from './src/ui';
 import Inicio from './src/screens/Inicio';
 import Stock from './src/screens/Stock';
@@ -50,7 +51,23 @@ export default function App() {
     }
   }, [response]);
 
-  const api = useMemo(() => (token ? new GoogleApi(token) : null), [token]);
+  // Android/iOS: si quedó una sesión de Google guardada, entra directo.
+  useEffect(() => {
+    if (esNativo) renovarNativo().then((t) => { if (t) setToken(t); });
+  }, []);
+
+  const ingresar = async () => {
+    setError('');
+    if (!esNativo) return void promptAsync();
+    try {
+      const t = await ingresarNativo();
+      if (t) setToken(t);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const api = useMemo(() => (token ? new GoogleApi(token, esNativo ? renovarNativo : undefined) : null), [token]);
 
   const recargar = useCallback(async (clave?: string) => {
     if (!api || !token) return;
@@ -78,7 +95,7 @@ export default function App() {
         <Image source={require('./assets/logo.png')} style={s.logoImg} resizeMode="contain" accessibilityLabel="Attilios, fábrica de hielo" />
         <Text style={s.sub}>Gestión de stock y administración</Text>
         <View style={{ width: '80%' }}>
-          <Boton texto="Ingresar con Google" onPress={() => promptAsync()} deshabilitado={!request} />
+          <Boton texto="Ingresar con Google" onPress={ingresar} deshabilitado={!esNativo && !request} />
         </View>
         <Aviso tipo="error" texto={error} />
         <StatusBar style="dark" />
@@ -86,7 +103,7 @@ export default function App() {
     );
   }
 
-  const salir = () => { setToken(null); setUsuario(''); setCuenta(null); setMaestros(null); setMes(null); setTab('inicio'); };
+  const salir = () => { if (esNativo) salirNativo(); setToken(null); setUsuario(''); setCuenta(null); setMaestros(null); setMes(null); setTab('inicio'); };
 
   if (!maestros || !mes || !api || !cuenta) {
     return (

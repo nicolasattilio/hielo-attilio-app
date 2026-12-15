@@ -5,9 +5,22 @@ import { API_URL } from './config';
 export type Usuario = { email: string; nombre: string; perfil: 'ADMIN' | 'OPERADOR' | 'CONTABLE' };
 
 export class GoogleApi {
-  constructor(private token: string) {}
+  /** `renovar`: en Android/iOS consigue un token nuevo cuando el actual vence (dura 1 hora). */
+  constructor(private token: string, private renovar?: () => Promise<string | null>) {}
 
   private async call<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
+    try {
+      return await this.llamar<T>(op, args);
+    } catch (e) {
+      if (!this.renovar || !(e instanceof Error) || !/Sesión vencida/.test(e.message)) throw e;
+      const nuevo = await this.renovar();
+      if (!nuevo) throw e;
+      this.token = nuevo;
+      return this.llamar<T>(op, args);
+    }
+  }
+
+  private async llamar<T>(op: string, args: Record<string, unknown>): Promise<T> {
     if (!API_URL) throw new Error('Falta configurar la URL del Apps Script (API_URL en src/config.ts)');
     const res = await fetch(API_URL, {
       method: 'POST',

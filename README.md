@@ -50,3 +50,37 @@ npx expo run:android      # con Android Studio, o
 npx eas build --profile development --platform android   # en la nube, con cuenta de Expo
 ```
 Para iOS hace falta una Mac con Xcode o EAS Build y una cuenta de Apple Developer.
+
+## Android (app instalable) e iPhone (web)
+
+### Android: compilar el APK con EAS (en la nube, gratis)
+1. Crear una cuenta en https://expo.dev y en la terminal:
+   ```
+   npm install -g eas-cli
+   eas login
+   eas init          # vincula el proyecto (agrega el projectId en app.json)
+   eas build -p android --profile preview
+   ```
+   La primera vez pregunta si genera la clave de firma (keystore): responder que sí.
+2. Ver la huella SHA-1 de esa clave: `eas credentials -p android` > Keystore.
+3. En Google Cloud > Credenciales > Crear ID de cliente OAuth > **Android**:
+   paquete `com.hieloattilio.app` y la SHA-1 del paso anterior. (No hace falta copiarlo en la app:
+   el login nativo usa el Client ID web y Google valida el paquete + SHA-1.)
+4. Al terminar el build, EAS da un link/QR para bajar e instalar el APK en el celular.
+
+El login en Android usa `@react-native-google-signin/google-signin` y manda un ID token al Apps Script,
+que lo valida contra el Client ID web. No funciona en Expo Go (necesita el APK).
+
+### iPhone: usar la versión web
+1. Publicar la web en EAS Hosting:
+   ```
+   npx expo export --platform web
+   eas deploy --prod
+   ```
+   Queda en `https://<nombre>.expo.app`.
+2. En Google Cloud, en el Client ID **web**, agregar esa URL en "Orígenes autorizados de JavaScript".
+3. En el iPhone: abrir la URL en Safari > Compartir > "Agregar a inicio".
+
+### iOS nativo (más adelante)
+Requiere cuenta Apple Developer paga. Crear un Client ID de **iOS** (bundle `com.hieloattilio.app`),
+ponerlo en `src/ids.json` (`GOOGLE_IOS_CLIENT_ID`) y compilar con `eas build -p ios`.

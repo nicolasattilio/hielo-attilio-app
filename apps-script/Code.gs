@@ -68,14 +68,19 @@ function identificar_(token) {
   if (guardado) {
     email = guardado;
   } else {
-    var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
+    // Web manda un access token; Android/iOS mandan un ID token (JWT, con aud = Client ID web).
+    var esIdToken = String(token).split('.').length === 3;
+    var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?' + (esIdToken ? 'id_token=' : 'access_token=') + encodeURIComponent(token), { muteHttpExceptions: true });
     if (res.getResponseCode() !== 200) throw new Error('Sesión vencida, volvé a ingresar');
     var info = JSON.parse(res.getContentText());
-    var cliente = info.azp || info.aud;
+    var cliente = esIdToken ? info.aud : (info.azp || info.aud);
     if (CLIENT_IDS.indexOf(cliente) < 0) throw new Error('Token no emitido para esta app');
+    if (esIdToken && ['accounts.google.com', 'https://accounts.google.com'].indexOf(info.iss) < 0) throw new Error('Token no emitido por Google');
     if (!info.email || String(info.email_verified) !== 'true') throw new Error('Mail no verificado');
     email = String(info.email).toLowerCase();
-    cache.put(clave, email, Math.min(Number(info.expires_in) || 300, 3000));
+    var vida = esIdToken ? Number(info.exp) - Math.floor(Date.now() / 1000) : (Number(info.expires_in) || 300);
+    if (!(vida > 0)) throw new Error('Sesión vencida, volvé a ingresar');
+    cache.put(clave, email, Math.min(vida, 3000));
   }
   var filas = Sheets.Spreadsheets.Values.get(MAESTROS_ID, 'Usuarios!A2:D').values || [];
   for (var i = 0; i < filas.length; i++) {
