@@ -43,9 +43,13 @@ export default function Analisis() {
             <Text style={{ fontWeight: '700' }}>Ingreso vs egreso de hielo</Text>
             <Fila a="Producido" b={`${e.bolsasProducidas} bolsas · ${kg(e.kgProducidos)}`} />
             <Fila a="Vendido" b={`${e.bolsasVendidas} bolsas · ${kg(e.kgVendidos)}`} />
-            <Fila a="Merma" b={`${e.bolsasMerma} bolsas · ${kg(e.kgMerma)}`} />
             <Fila a="Vendido / producido" b={pc(e.pctVendido)} fuerte />
-            <Fila a="Merma / producido" b={pc(e.pctMerma)} fuerte color={e.pctMerma > 5 ? C.rojo : undefined} />
+          </View>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Bolsas plásticas vacías</Text>
+            <Fila a="Compradas" b={`${e.plasticosComprados}`} />
+            <Fila a="Perdidas" b={`${e.plasticosPerdidos}`} />
+            <Fila a="Pérdida / usadas" b={pc(e.pctPerdida)} fuerte color={e.pctPerdida > 5 ? C.rojo : undefined} />
           </View>
           <View style={st.card}>
             <Text style={{ fontWeight: '700' }}>Plata</Text>
@@ -68,7 +72,8 @@ export default function Analisis() {
             {e.productos.map((p) => (
               <View key={p.codigo} style={{ gap: 2, paddingVertical: 4 }}>
                 <Text style={{ fontWeight: '600' }}>{p.presentacion}</Text>
-                <Fila a="Producidas / vendidas / merma" b={`${p.producidas} / ${p.vendidas} / ${p.merma}`} />
+                <Fila a="Producidas / vendidas" b={`${p.producidas} / ${p.vendidas}`} />
+                <Fila a="Plásticas compradas / perdidas" b={`${p.plasticosComprados} / ${p.plasticosPerdidos}`} />
                 <Fila a="Kg vendidos" b={kg(p.kgVendidos)} />
                 <Fila a="Ventas · precio promedio" b={`${fmt$(p.ventas)} · ${fmt$(p.precioPromedio)}`} />
               </View>
@@ -83,7 +88,7 @@ export default function Analisis() {
           <View key={h.mes} style={{ gap: 2, paddingVertical: 4 }}>
             <Text style={{ fontWeight: '600' }}>{h.mes}</Text>
             <Fila a="Kg producidos / vendidos" b={`${kg(h.kgProducidos)} / ${kg(h.kgVendidos)}`} />
-            <Fila a="% vendido · % merma" b={`${pc(h.pctVendido)} · ${pc(h.pctMerma)}`} />
+            <Fila a="% vendido · % pérdida plásticas" b={`${pc(h.pctVendido)} · ${pc(h.pctPerdida)}`} />
             <Fila a="$ por kg vendido · costo por kg" b={`${fmt$(h.precioPorKg)} · ${fmt$(h.costoPorKg)}`} />
             <Fila a="Resultado" b={fmt$(h.resultado)} color={h.resultado < 0 ? C.rojo : C.verde} />
           </View>

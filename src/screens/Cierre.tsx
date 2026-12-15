@@ -35,7 +35,7 @@ export default function Cierre() {
         </>
       ) : (
         <>
-          <Text style={[st.label, { fontSize: 15 }]}>¿Seguro? Revisá que estén cargadas todas las ventas, gastos y mermas.</Text>
+          <Text style={[st.label, { fontSize: 15 }]}>¿Seguro? Revisá que estén cargadas todas las ventas, gastos, compras y pérdidas de bolsas.</Text>
           <Boton texto="Sí, cerrar el mes" peligro onPress={cerrar} cargando={e.cargando} />
           <Boton texto="Cancelar" onPress={() => setConfirmar(false)} />
         </>

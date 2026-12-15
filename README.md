@@ -10,7 +10,7 @@ Carpeta de Drive **Hielo Attilio - Gestión**:
 
 ## Qué hace la app
 - **Inicio**: stock actual por producto (marca en rojo lo que está bajo el mínimo) y resultado del mes.
-- **Stock**: carga producción, mermas y ajustes.
+- **Stock**: bolsas de hielo (producción y ajustes) y bolsas plásticas vacías (compras, pérdidas y ajustes). Producir hielo descuenta solo las bolsas plásticas del mismo tamaño; avisa cuando quedan menos del mínimo (`Maestros > Insumos`).
 - **Venta**: registra la venta y descuenta el stock automáticamente. Cuenta corriente queda como pendiente.
 - **Gasto** y **Cobro**: gastos del mes y cobros de cuentas corrientes.
 - **Análisis**: rendimiento del mes en curso (bolsas y kg producidos vs vendidos, merma, $ por kg, costo por kg, gastos por categoría) y el historial de meses cerrados.

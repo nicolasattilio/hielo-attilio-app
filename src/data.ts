@@ -4,16 +4,18 @@ import { GoogleApi } from './google';
 import { calcularEstadisticas, guardarEstadisticas } from './estadisticas';
 
 export type Producto = { codigo: string; nombre: string; presentacion: string; precio: number; stockMinimo: number; kgUnidad: number };
+export type Insumo = { codigo: string; nombre: string; paraProducto: string; stockMinimo: number };
 export type Cliente = { codigo: string; nombre: string };
 export type Mes = { clave: string; nombre: string; id: string; estado: 'ABIERTO' | 'CERRADO' };
 export type Maestros = {
   productos: Producto[];
+  insumos: Insumo[];
   clientes: Cliente[];
   proveedores: string[];
   categorias: { nombre: string; requiereDetalle: boolean }[];
   meses: { clave: string; archivo: string; estado: string }[];
 };
-export type StockFila = { codigo: string; inicial: number; produccion: number; ventas: number; mermas: number; ajustes: number; final: number };
+export type StockFila = { codigo: string; inicial: number; entradas: number; salidas: number; perdidas: number; ajustes: number; final: number };
 export type Resumen = {
   clave: string;
   estado: string;
@@ -25,7 +27,8 @@ export type Resumen = {
   resultado: number;
 };
 
-export const TIPOS_MOV = ['PRODUCCION', 'MERMA', 'AJUSTE+', 'AJUSTE-'] as const;
+export const TIPOS_HIELO = ['PRODUCCION', 'AJUSTE+', 'AJUSTE-'];
+export const TIPOS_PLASTICO = ['COMPRA', 'PERDIDA', 'AJUSTE+', 'AJUSTE-'];
 export const MEDIOS_PAGO = ['EFECTIVO', 'TRANSFERENCIA', 'MERCADOPAGO', 'CUENTA CORRIENTE'];
 
 const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
@@ -41,13 +44,16 @@ export const mesSiguiente = (clave: string) => {
 };
 
 export async function cargarMaestros(api: GoogleApi): Promise<Maestros> {
-  const [prod, cli, prov, cat, meses] = await api.batchGet(DRIVE.maestrosId, [
-    'Productos!A2:I', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:B", 'Meses!A2:E',
+  const [prod, cli, prov, cat, meses, ins] = await api.batchGet(DRIVE.maestrosId, [
+    'Productos!A2:I', 'Clientes!A2:H', 'Proveedores!A2:F', "'Categorias gasto'!A2:B", 'Meses!A2:E', 'Insumos!A2:E',
   ]);
   return {
     productos: prod
       .filter((r) => s(r[0]) && s(r[7]).toUpperCase() !== 'NO')
       .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]), presentacion: s(r[2]), precio: n(r[4]), stockMinimo: n(r[6]), kgUnidad: n(r[8]) })),
+    insumos: ins
+      .filter((r) => s(r[0]) && s(r[4]).toUpperCase() !== 'NO')
+      .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]), paraProducto: s(r[2]), stockMinimo: n(r[3]) })),
     clientes: cli
       .filter((r) => s(r[1]) && s(r[7]).toUpperCase() !== 'NO')
       .map((r) => ({ codigo: s(r[0]), nombre: s(r[1]) })),
@@ -85,11 +91,18 @@ function asegurarAbierto(mes: Mes) {
 export async function registrarMovimiento(
   api: GoogleApi, mes: Mes,
   mov: { fecha: string; codigo: string; tipo: string; cantidad: number; referencia?: string; usuario: string; obs?: string },
+  m?: Maestros,
 ) {
   asegurarAbierto(mes);
-  await api.append(mes.id, "'Movimientos stock'!A:G", [
+  const filas: (string | number)[][] = [
     [mov.fecha, mov.codigo, mov.tipo, mov.cantidad, mov.referencia ?? '', mov.usuario, mov.obs ?? ''],
-  ]);
+  ];
+  // Producir hielo consume bolsas plásticas vacías del mismo tamaño.
+  const plastico = mov.tipo === 'PRODUCCION' ? m?.insumos.find((i) => i.paraProducto === mov.codigo) : undefined;
+  if (plastico) {
+    filas.push([mov.fecha, plastico.codigo, 'CONSUMO', mov.cantidad, `Producción ${mov.codigo}`, mov.usuario, '']);
+  }
+  await api.append(mes.id, "'Movimientos stock'!A:G", filas);
 }
 
 export async function registrarVenta(
@@ -130,7 +143,7 @@ export async function leerResumen(api: GoogleApi, mes: Mes): Promise<Resumen> {
   let i = rows.findIndex((r) => s(r[0]) === 'Codigo') + 1;
   for (; i > 0 && i < rows.length && s(rows[i]?.[0]); i++) {
     const r = rows[i];
-    stock.push({ codigo: s(r[0]), inicial: n(r[1]), produccion: n(r[2]), ventas: n(r[3]), mermas: n(r[4]), ajustes: n(r[5]), final: n(r[6]) });
+    stock.push({ codigo: s(r[0]), inicial: n(r[1]), entradas: n(r[2]), salidas: n(r[3]), perdidas: n(r[4]), ajustes: n(r[5]), final: n(r[6]) });
   }
   const val = (label: string) => n(rows.find((r) => s(r[0]) === label)?.[1]);
   return {
@@ -152,16 +165,16 @@ export function hojaCierre(clave: string, codigos: string[]): (string | number)[
   const out: (string | number)[][] = [
     ['CIERRE DEL MES', `'${clave}`, 'Estado:', 'ABIERTO', '', '', ''],
     ['', '', '', '', '', '', ''],
-    ['Codigo', 'Stock inicial', 'Produccion', 'Ventas', 'Mermas', 'Ajustes', 'Stock final'],
+    ['Codigo', 'Stock inicial', 'Entradas (produccion/compra)', 'Salidas (venta/consumo)', 'Perdidas', 'Ajustes', 'Stock final'],
   ];
   codigos.forEach((c, k) => {
     const r = 4 + k;
     out.push([
       c,
       `=SUMIFS('Stock inicial'!B:B,'Stock inicial'!A:A,A${r})`,
-      `=${sumTipo(r, 'PRODUCCION')}`,
-      `=${sumTipo(r, 'VENTA')}`,
-      `=${sumTipo(r, 'MERMA')}`,
+      `=${sumTipo(r, 'PRODUCCION')}+${sumTipo(r, 'COMPRA')}`,
+      `=${sumTipo(r, 'VENTA')}+${sumTipo(r, 'CONSUMO')}`,
+      `=${sumTipo(r, 'PERDIDA')}+${sumTipo(r, 'MERMA')}`,
       `=${sumTipo(r, 'AJUSTE+')}-${sumTipo(r, 'AJUSTE-')}`,
       `=B${r}+C${r}-D${r}-E${r}+F${r}`,
     ]);
@@ -188,7 +201,7 @@ export async function cerrarMes(api: GoogleApi, m: Maestros, mes: Mes, usuario: 
   await guardarEstadisticas(api, await calcularEstadisticas(api, m, mes), hoy());
   const resumen = await leerResumen(api, mes);
   const finales = new Map(resumen.stock.map((f) => [f.codigo, f.final]));
-  const codigos = Array.from(new Set([...m.productos.map((p) => p.codigo), ...resumen.stock.map((f) => f.codigo)]));
+  const codigos = Array.from(new Set([...m.productos.map((p) => p.codigo), ...m.insumos.map((i) => i.codigo), ...resumen.stock.map((f) => f.codigo)]));
 
   const sig = mesSiguiente(mes.clave);
   const nombre = nombreMes(sig);
@@ -206,4 +219,11 @@ export async function cerrarMes(api: GoogleApi, m: Maestros, mes: Mes, usuario: 
   await api.append(DRIVE.maestrosId, 'Meses!A:E', [[`'${sig}`, nombre, 'ABIERTO', '', '']]);
 
   return { clave: sig, nombre, id, estado: 'ABIERTO' };
+}
+
+/** Bolsas plásticas por debajo del stock mínimo. */
+export function plasticosBajos(m: Maestros, stock: StockFila[]) {
+  return m.insumos
+    .map((i) => ({ ...i, stock: stock.find((f) => f.codigo === i.codigo)?.final ?? 0 }))
+    .filter((i) => i.stockMinimo > 0 && i.stock <= i.stockMinimo);
 }
