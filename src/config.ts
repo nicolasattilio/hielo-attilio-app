@@ -1,6 +1,8 @@
 // Configuración de la app. Completar los Client ID de Google (ver README.md).
 export const GOOGLE = {
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
+  webClientId:
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ??
+    '146856557979-8n2gjs7bsvb3fj7ina6gestbr7qm936a.apps.googleusercontent.com',
   androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
   iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
   scopes: [

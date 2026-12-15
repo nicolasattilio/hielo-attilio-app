@@ -27,7 +27,7 @@ Los productos, clientes, proveedores y categorías se editan directamente en la 
    - Tipo **Aplicación web**, con origen autorizado `http://localhost:8081` y URI de redirección `http://localhost:8081`.
    - Tipo **Android**, paquete `com.hieloattilio.app` (y la huella SHA-1 del build).
    - Tipo **iOS**, bundle ID `com.hieloattilio.app`.
-5. Copiar `.env.example` a `.env` y pegar los tres Client ID.
+5. El Client ID web ya viene cargado en `src/config.ts`. Los de Android/iOS van en `.env` (ver `.env.example`).
 
 ## Probarla
 ```bash
