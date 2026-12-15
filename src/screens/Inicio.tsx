@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { leerResumen, plasticosBajos, type Resumen } from '../data';
+import { hieloBajo, leerResumen, plasticosBajos, type Resumen } from '../data';
 import { useApp } from '../ctx';
 import { Aviso, Boton, C, Pantalla, fmt$, st } from '../ui';
 
@@ -27,6 +27,7 @@ export default function Inicio() {
   const minimo = (c: string) =>
     maestros.productos.find((p) => p.codigo === c)?.stockMinimo ?? maestros.insumos.find((i) => i.codigo === c)?.stockMinimo ?? 0;
   const bajos = r ? plasticosBajos(maestros, r.stock) : [];
+  const hieloPoco = r ? hieloBajo(maestros, r.stock) : [];
   const lista = (filas: Resumen['stock'], titulo: string) => (
     <View style={st.card}>
       <Text style={{ fontWeight: '700' }}>{titulo}</Text>
@@ -48,6 +49,9 @@ export default function Inicio() {
       <Aviso tipo="error" texto={error} />
       {r && (
         <>
+          {hieloPoco.length > 0 && (
+            <Aviso tipo="error" texto={`⚠️ Quedan pocas bolsas de hielo: ${hieloPoco.map((p) => `${p.nombre} ${p.presentacion} (${p.stock}, mínimo ${p.stockMinimo})`).join(', ')}. Hay que producir.`} />
+          )}
           {bajos.length > 0 && (
             <Aviso tipo="error" texto={`⚠️ Quedan pocas bolsas plásticas: ${bajos.map((b) => `${b.nombre} (${b.stock}, mínimo ${b.stockMinimo})`).join(', ')}. Hay que comprar.`} />
           )}

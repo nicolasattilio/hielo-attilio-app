@@ -31,7 +31,11 @@ export type Estadistica = {
   costoPorKgProducido: number; luzPorKg: number; aguaPorKg: number; bolsasPorBolsa: number;
   resultado: number; margenPorKg: number;
   productos: EstProducto[];
+  compradores: EstComprador[];
 };
+
+export type EstComprador = { nombre: string; compras: number; bolsas: number; kg: number; monto: number };
+export const ENCABEZADO_COMPRADORES = ['Mes', 'Comprador', 'Compras', 'Bolsas', 'Kg', 'Monto $'];
 
 export const ENCABEZADO = [
   'Mes', 'Bolsas producidas', 'Kg producidos', 'Bolsas vendidas', 'Kg vendidos', 'Plasticas compradas', 'Plasticas perdidas',
@@ -81,9 +85,16 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
     else if (tipo === 'VENTA') p.vendidas += cant;
   }
   let cantVentas = 0; let totalVentas = 0;
+  const compradores = new Map<string, EstComprador>();
   for (const r of ventas) {
     if (!s(r[3])) continue;
     cantVentas += 1; totalVentas += n(r[6]); prod(s(r[3])).ventas += n(r[6]);
+    // Agrupa por comprador sin distinguir mayúsculas ni espacios de más.
+    const nombre = s(r[2]).trim().replace(/\s+/g, ' ') || 'Sin nombre';
+    const clave = nombre.toLowerCase();
+    const c = compradores.get(clave) ?? { nombre, compras: 0, bolsas: 0, kg: 0, monto: 0 };
+    c.compras += 1; c.bolsas += n(r[4]); c.kg += n(r[4]) * prod(s(r[3])).kgUnidad; c.monto += n(r[6]);
+    compradores.set(clave, c);
   }
   const porCat: Record<string, number> = Object.fromEntries([...CATEGORIAS_FIJAS, 'Otros'].map((c) => [c, 0]));
   let totalGastos = 0;
@@ -121,6 +132,7 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
     bolsasPorBolsa: r2(div(porCat.Bolsas, bolsasProducidas)),
     resultado, margenPorKg: r2(div(resultado, kgVendidos)),
     productos,
+    compradores: [...compradores.values()].sort((a, b) => b.monto - a.monto || b.kg - a.kg),
   };
 }
 
@@ -154,6 +166,17 @@ export async function guardarEstadisticas(api: GoogleApi, e: Estadistica, fecha:
     await api.clear(DRIVE.maestrosId, previas.map((row) => `'Estadisticas productos'!A${row}:M${row}`));
   }
   await api.append(DRIVE.maestrosId, "'Estadisticas productos'!A:A", filasProd);
+
+  const [comp] = await api.batchGet(DRIVE.maestrosId, ["'Estadisticas compradores'!A1:A"]);
+  if (!comp.length) await api.update(DRIVE.maestrosId, "'Estadisticas compradores'!A1", [ENCABEZADO_COMPRADORES]);
+  const previasComp = comp.map((r, i) => (i > 0 && s(r[0]) === e.mes ? i + 1 : 0)).filter(Boolean);
+  if (previasComp.length) {
+    await api.clear(DRIVE.maestrosId, previasComp.map((row) => `'Estadisticas compradores'!A${row}:F${row}`));
+  }
+  if (e.compradores.length) {
+    await api.append(DRIVE.maestrosId, "'Estadisticas compradores'!A:A",
+      e.compradores.map((c) => [`'${e.mes}`, c.nombre, c.compras, c.bolsas, c.kg, c.monto]));
+  }
 }
 
 /** Historial de meses cerrados (desde Maestros > Estadisticas). */

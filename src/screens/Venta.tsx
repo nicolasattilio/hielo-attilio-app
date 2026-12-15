@@ -7,7 +7,7 @@ import { Aviso, Boton, Campo, Opciones, Pantalla, fmt$, st } from '../ui';
 export default function Venta() {
   const { api, mes, maestros, usuario } = useApp();
   const [fecha, setFecha] = useState(hoy());
-  const [cliente, setCliente] = useState('Consumidor final');
+  const [comprador, setComprador] = useState('');
   const [codigo, setCodigo] = useState('');
   const [cantidad, setCantidad] = useState('');
   const [precio, setPrecio] = useState('');
@@ -23,17 +23,19 @@ export default function Venta() {
   const pu = Number(precio.replace(',', '.')) || 0;
 
   const guardar = () => accion(setE, async () => {
+    if (!comprador.trim()) throw new Error('Completá quién compró');
     if (!codigo) throw new Error('Elegí un producto');
     if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
     const cobrado = true;
-    const nro = await registrarVenta(api, mes, { fecha, cliente, codigo, cantidad: cant, precio: pu, medio, cobrado, usuario });
+    const nro = await registrarVenta(api, mes, { fecha, comprador, codigo, cantidad: cant, precio: pu, medio, cobrado, usuario });
     setCantidad('');
     return `Venta ${nro} guardada (${fmt$(cant * pu)})`;
   });
 
   return (
     <Pantalla titulo="Nueva venta">
-      <Opciones label="Cliente" valor={cliente} onChange={setCliente}
+      <Campo label="Comprador" value={comprador} onChange={setComprador} />
+      <Opciones label="Compradores frecuentes" valor={comprador} onChange={setComprador}
         opciones={[{ valor: 'Consumidor final' }, ...maestros.clientes.map((c) => ({ valor: c.nombre }))]} />
       <Opciones label="Producto" valor={codigo} onChange={elegirProducto}
         opciones={maestros.productos.map((p) => ({ valor: p.codigo, texto: `${p.nombre} ${p.presentacion}` }))} />

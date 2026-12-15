@@ -19,7 +19,7 @@ var CLIENT_IDS = [
 // Hojas de Maestros que puede leer cada perfil (Usuarios solo ADMIN).
 var MAESTROS_LECTURA = ['Productos', 'Insumos', 'Clientes', 'Proveedores', 'Categorias gasto', 'Meses'];
 // Hojas de Maestros que se escriben al cerrar el mes.
-var HOJAS_CIERRE = ['Meses', 'Estadisticas', 'Estadisticas productos', 'Repartos'];
+var HOJAS_CIERRE = ['Meses', 'Estadisticas', 'Estadisticas productos', 'Estadisticas compradores', 'Repartos'];
 var PERMISOS = {
   ADMIN: { todo: true },
   OPERADOR: {
@@ -30,7 +30,7 @@ var PERMISOS = {
     cierre: false,
   },
   CONTABLE: {
-    leerMaestros: MAESTROS_LECTURA.concat(['Estadisticas', 'Estadisticas productos', 'Reparto', 'Repartos']),
+    leerMaestros: MAESTROS_LECTURA.concat(['Estadisticas', 'Estadisticas productos', 'Estadisticas compradores', 'Reparto', 'Repartos']),
     leerMes: ['Stock inicial', 'Movimientos stock', 'Ventas', 'Gastos', 'Cobros', 'Cierre'],
     agregarMes: ['Gastos'],
     agregarMaestros: [],

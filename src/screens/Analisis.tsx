@@ -79,6 +79,14 @@ export default function Analisis() {
               </View>
             ))}
           </View>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Compradores ({e.compradores.length})</Text>
+            {e.compradores.length === 0 && <Text>Todavía no hay ventas este mes.</Text>}
+            {e.compradores.slice(0, 15).map((c) => (
+              <Fila key={c.nombre} a={`${c.nombre} · ${c.compras} compra${c.compras === 1 ? '' : 's'}`}
+                b={`${c.bolsas} bolsas · ${kg(c.kg)} · ${fmt$(c.monto)}`} />
+            ))}
+          </View>
         </>
       )}
       <View style={st.card}>

@@ -91,12 +91,27 @@ function asegurarAbierto(mes: Mes) {
   if (mes.estado === 'CERRADO') throw new Error(`El mes ${mes.clave} está cerrado`);
 }
 
+const RESTAN_STOCK = ['VENTA', 'AJUSTE-', 'PERDIDA'];
+
+/** Stock actual (final del mes en curso) de un código, según la hoja Cierre. */
+export async function stockActual(api: GoogleApi, mes: Mes, codigo: string) {
+  const r = await leerResumen(api, mes);
+  return r.stock.find((f) => f.codigo === codigo)?.final ?? 0;
+}
+
+/** Impide que una salida deje el stock en negativo. */
+export async function verificarStock(api: GoogleApi, mes: Mes, codigo: string, cantidad: number) {
+  const hay = await stockActual(api, mes, codigo);
+  if (cantidad > hay) throw new Error(`No hay stock suficiente de ${codigo}: quedan ${hay} y querés sacar ${cantidad}`);
+}
+
 export async function registrarMovimiento(
   api: GoogleApi, mes: Mes,
-  mov: { fecha: string; codigo: string; tipo: string; cantidad: number; referencia?: string; usuario: string; obs?: string },
+  mov: { fecha: string; codigo: string; tipo: string; cantidad: number; referencia?: string; usuario: string; obs?: string; sinVerificar?: boolean },
   m?: Maestros,
 ) {
   asegurarAbierto(mes);
+  if (RESTAN_STOCK.includes(mov.tipo) && !mov.sinVerificar) await verificarStock(api, mes, mov.codigo, mov.cantidad);
   const filas: (string | number)[][] = [
     [mov.fecha, mov.codigo, mov.tipo, mov.cantidad, mov.referencia ?? '', mov.usuario, mov.obs ?? ''],
   ];
@@ -110,16 +125,18 @@ export async function registrarMovimiento(
 
 export async function registrarVenta(
   api: GoogleApi, mes: Mes,
-  v: { fecha: string; cliente: string; codigo: string; cantidad: number; precio: number; medio: string; cobrado: boolean; usuario: string },
+  v: { fecha: string; comprador: string; codigo: string; cantidad: number; precio: number; medio: string; cobrado: boolean; usuario: string },
 ) {
   asegurarAbierto(mes);
+  if (!v.comprador.trim()) throw new Error('Falta el comprador');
+  await verificarStock(api, mes, v.codigo, v.cantidad);
   const nro = 'V' + new Date().toISOString().replace(/\D/g, '').slice(2, 14);
   await api.append(mes.id, 'Ventas!A:J', [[
-    v.fecha, nro, v.cliente, v.codigo, v.cantidad, v.precio, v.cantidad * v.precio, v.medio,
+    v.fecha, nro, v.comprador.trim(), v.codigo, v.cantidad, v.precio, v.cantidad * v.precio, v.medio,
     v.cobrado ? 'COBRADO' : 'PENDIENTE', v.usuario,
   ]]);
   await registrarMovimiento(api, mes, {
-    fecha: v.fecha, codigo: v.codigo, tipo: 'VENTA', cantidad: v.cantidad, referencia: nro, usuario: v.usuario,
+    fecha: v.fecha, codigo: v.codigo, tipo: 'VENTA', cantidad: v.cantidad, referencia: nro, usuario: v.usuario, sinVerificar: true,
   });
   return nro;
 }
@@ -231,6 +248,13 @@ export function plasticosBajos(m: Maestros, stock: StockFila[]) {
   return m.insumos
     .map((i) => ({ ...i, stock: stock.find((f) => f.codigo === i.codigo)?.final ?? 0 }))
     .filter((i) => i.stockMinimo > 0 && i.stock <= i.stockMinimo);
+}
+
+/** Bolsas de hielo por debajo del stock mínimo. */
+export function hieloBajo(m: Maestros, stock: StockFila[]) {
+  return m.productos
+    .map((p) => ({ ...p, stock: stock.find((f) => f.codigo === p.codigo)?.final ?? 0 }))
+    .filter((p) => p.stockMinimo > 0 && p.stock <= p.stockMinimo);
 }
 
 /** Pestañas que ve cada perfil. */
