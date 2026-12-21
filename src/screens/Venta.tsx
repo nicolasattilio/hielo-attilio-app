@@ -29,7 +29,8 @@ export default function Venta() {
     if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
     const cobrado = true;
     const nro = await registrarVenta(api, mes, { fecha, comprador, codigo, cantidad: cant, precio: pu, medio, cobrado, usuario });
-    setCantidad('');
+    // Formulario limpio para la próxima venta: no arrastrar datos de la anterior.
+    setComprador(''); setBusqueda(''); setCodigo(''); setCantidad(''); setPrecio(''); setMedio('EFECTIVO'); setFecha(hoy());
     return `Venta ${nro} guardada (${fmt$(cant * pu)})`;
   });
 

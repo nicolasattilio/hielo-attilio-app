@@ -37,7 +37,11 @@ export const MEDIOS_PAGO = ['EFECTIVO', 'TRANSFERENCIA', 'MERCADOPAGO'];
 const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
 const s = (v: unknown) => (v == null ? '' : String(v));
 
-export const hoy = () => new Date().toISOString().slice(0, 10);
+/** Fecha de hoy en la hora del celular (toISOString usa UTC y después de las 21 h de Argentina daba el día siguiente). */
+export const hoy = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 export const nombreMes = (clave: string) => `${clave} ${MESES[Number(clave.slice(5, 7)) - 1]}`;
 export const mesSiguiente = (clave: string) => {
   let [y, m] = clave.split('-').map(Number);

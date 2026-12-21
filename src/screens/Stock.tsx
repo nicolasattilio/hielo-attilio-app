@@ -18,7 +18,7 @@ export default function Stock() {
     if (!codigo) throw new Error('Elegí qué bolsa');
     if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
     await registrarMovimiento(api, mes, { fecha, codigo, tipo: 'PRODUCCION', cantidad: cant, usuario, obs }, maestros);
-    setCantidad(''); setObs('');
+    setCodigo(''); setCantidad(''); setObs(''); setFecha(hoy());
     return `Guardada la producción de ${cant} ${codigo} (se descontaron las bolsas plásticas)`;
   });
 
