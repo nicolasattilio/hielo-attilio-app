@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { hieloBajo, leerResumen, plasticosBajos, type Resumen } from '../data';
 import { useApp } from '../ctx';
-import { Aviso, Boton, C, Pantalla, fmt$, st } from '../ui';
+import { Aviso, C, Pantalla, fmt$, st } from '../ui';
 
 export default function Inicio() {
   const { api, mes, maestros, perfil } = useApp();
@@ -67,7 +67,7 @@ export default function Inicio() {
           )}
         </>
       )}
-      <Boton texto="Actualizar" onPress={cargar} cargando={cargando} />
+      {cargando && <ActivityIndicator color={C.azul} />}
     </Pantalla>
   );
 }

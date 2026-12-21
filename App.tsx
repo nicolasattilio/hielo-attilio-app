@@ -100,6 +100,14 @@ function Contenido() {
 
   useEffect(() => { if (api) recargar(); }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Actualización automática: al cambiar de pestaña y después de guardar se releen los datos.
+  const refrescar = useCallback(() => {
+    if (!api) return;
+    cargarMaestros(api).then(setMaestros).catch(() => { /* se reintenta en el próximo cambio */ });
+  }, [api]);
+  const cambiarTab = (id: (typeof TABS)[number]['id']) => { setTab(id); refrescar(); };
+
+
   if (!token) {
     return (
       <SafeAreaView style={s.centro}>
@@ -132,7 +140,7 @@ function Contenido() {
   const visibles = TABS.filter((t) => PERMISOS[cuenta.perfil].includes(t.id));
   const Actual = (visibles.find((t) => t.id === tab) ?? visibles[0]).C;
   return (
-    <Ctx.Provider value={{ api, usuario, perfil: cuenta.perfil, maestros, mes, recargar }}>
+    <Ctx.Provider value={{ api, usuario, perfil: cuenta.perfil, maestros, mes, recargar, refrescar }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
         <View style={s.barra}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -147,7 +155,7 @@ function Contenido() {
         </View>
         <View style={s.tabs}>
           {visibles.map((t) => (
-            <Pressable key={t.id} onPress={() => setTab(t.id)} style={s.tab}>
+            <Pressable key={t.id} onPress={() => cambiarTab(t.id)} style={s.tab}>
               <Text numberOfLines={1} adjustsFontSizeToFit style={[s.tabTxt, tab === t.id && { color: C.azul, fontWeight: '700' }]}>{t.txt}</Text>
             </Pressable>
           ))}

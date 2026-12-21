@@ -6,7 +6,7 @@ import { Aviso, Boton, Campo, Opciones, Pantalla } from '../ui';
 /** Carga de producción de bolsas de hielo. Las bolsas plásticas vacías entran por Gasto > Bolsas.
  *  Las correcciones (ajustes) se hacen directo en la planilla. */
 export default function Stock() {
-  const { api, mes, maestros, usuario } = useApp();
+  const { api, mes, maestros, usuario, refrescar } = useApp();
   const [fecha, setFecha] = useState(hoy());
   const [codigo, setCodigo] = useState('');
   const [cantidad, setCantidad] = useState('');
@@ -20,6 +20,7 @@ export default function Stock() {
     if (!(cant > 0) || !Number.isInteger(cant)) throw new Error('La cantidad tiene que ser un número entero mayor a 0');
     await registrarMovimiento(api, mes, { fecha, codigo, tipo: 'PRODUCCION', cantidad: cant, usuario, obs }, maestros);
     setCodigo(''); setCantidad(''); setObs(''); setFecha(hoy());
+    refrescar();
     return `Guardada la producción de ${cant} ${codigo} (se descontaron las bolsas plásticas)`;
   });
 

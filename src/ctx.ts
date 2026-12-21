@@ -9,6 +9,8 @@ export type AppCtx = {
   maestros: Maestros;
   mes: Mes;
   recargar: (clave?: string) => Promise<void>;
+  /** Vuelve a leer los maestros en segundo plano (sin pantalla de carga). */
+  refrescar: () => void;
 };
 export const Ctx = createContext<AppCtx | null>(null);
 export const useApp = () => {

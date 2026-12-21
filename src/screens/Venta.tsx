@@ -5,7 +5,7 @@ import { accion, useApp } from '../ctx';
 import { Aviso, Boton, Campo, Opciones, Pantalla, fmt$, st } from '../ui';
 
 export default function Venta() {
-  const { api, mes, maestros, usuario } = useApp();
+  const { api, mes, maestros, usuario, refrescar } = useApp();
   const [fecha, setFecha] = useState(hoy());
   const [comprador, setComprador] = useState('');
   const [busqueda, setBusqueda] = useState('');
@@ -34,6 +34,7 @@ export default function Venta() {
     const nro = await registrarVenta(api, mes, { fecha, comprador, codigo, cantidad: cant, precio: pu, medio, cobrado, usuario });
     // Formulario limpio para la próxima venta: no arrastrar datos de la anterior.
     setComprador(''); setBusqueda(''); setCodigo(''); setCantidad(''); setPrecio(''); setMedio('EFECTIVO'); setFecha(hoy());
+    refrescar();
     return `Venta ${nro} guardada (${fmt$(cant * pu)})`;
   });
 

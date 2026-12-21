@@ -4,7 +4,7 @@ import { accion, useApp } from '../ctx';
 import { Aviso, Boton, Campo, Opciones, Pantalla } from '../ui';
 
 export default function Gasto() {
-  const { api, mes, maestros, usuario } = useApp();
+  const { api, mes, maestros, usuario, refrescar } = useApp();
   const [fecha, setFecha] = useState(hoy());
   const [categoria, setCategoria] = useState('');
   const [detalle, setDetalle] = useState('');
@@ -35,6 +35,7 @@ export default function Gasto() {
       await registrarMovimiento(api, mes, { fecha, codigo: i.codigo, tipo: 'COMPRA', cantidad: i.cant, referencia: 'Gasto Bolsas', usuario });
     }
     setMonto(''); setDetalle(''); setComprobante(''); setBolsas({});
+    refrescar();
     return esBolsas ? `Gasto guardado y sumado al stock: ${resumen}` : 'Gasto guardado';
   });
 
