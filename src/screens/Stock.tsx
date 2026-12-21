@@ -16,7 +16,8 @@ export default function Stock() {
   const guardar = () => accion(setE, async () => {
     const cant = Number(cantidad.replace(',', '.'));
     if (!codigo) throw new Error('Elegí qué bolsa');
-    if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
+    if (!cantidad.trim()) throw new Error('Completá la cantidad');
+    if (!(cant > 0) || !Number.isInteger(cant)) throw new Error('La cantidad tiene que ser un número entero mayor a 0');
     await registrarMovimiento(api, mes, { fecha, codigo, tipo: 'PRODUCCION', cantidad: cant, usuario, obs }, maestros);
     setCodigo(''); setCantidad(''); setObs(''); setFecha(hoy());
     return `Guardada la producción de ${cant} ${codigo} (se descontaron las bolsas plásticas)`;
@@ -26,10 +27,10 @@ export default function Stock() {
     <Pantalla titulo="Producción">
       <Opciones label="Bolsa" valor={codigo} onChange={setCodigo}
         opciones={maestros.productos.map((p) => ({ valor: p.codigo, texto: `${p.nombre} ${p.presentacion}` }))} />
-      <Campo label="Cantidad" value={cantidad} onChange={setCantidad} numero />
+      <Campo label="Cantidad *" value={cantidad} onChange={setCantidad} numero />
       <Campo label="Fecha (AAAA-MM-DD)" value={fecha} onChange={setFecha} />
       <Campo label="Observaciones" value={obs} onChange={setObs} />
-      <Boton texto="Guardar" onPress={guardar} cargando={e.cargando} deshabilitado={mes.estado === 'CERRADO'} />
+      <Boton texto="Guardar" onPress={guardar} cargando={e.cargando} deshabilitado={mes.estado === 'CERRADO' || !cantidad.trim()} />
       <Aviso tipo="ok" texto={e.ok} />
       <Aviso tipo="error" texto={e.error} />
     </Pantalla>

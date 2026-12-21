@@ -26,7 +26,10 @@ export default function Venta() {
   const guardar = () => accion(setE, async () => {
     if (!comprador.trim()) throw new Error('Elegí el proveedor');
     if (!codigo) throw new Error('Elegí un producto');
-    if (!(cant > 0)) throw new Error('La cantidad tiene que ser mayor a 0');
+    if (!cantidad.trim()) throw new Error('Completá la cantidad');
+    if (!(cant > 0) || !Number.isInteger(cant)) throw new Error('La cantidad tiene que ser un número entero mayor a 0');
+    if (!precio.trim()) throw new Error('Completá el precio unitario');
+    if (!(pu > 0)) throw new Error('El precio unitario tiene que ser mayor a 0');
     const cobrado = true;
     const nro = await registrarVenta(api, mes, { fecha, comprador, codigo, cantidad: cant, precio: pu, medio, cobrado, usuario });
     // Formulario limpio para la próxima venta: no arrastrar datos de la anterior.
@@ -43,12 +46,12 @@ export default function Venta() {
           .map((nombre) => ({ valor: nombre }))} />
       <Opciones label="Producto" valor={codigo} onChange={elegirProducto}
         opciones={maestros.productos.map((p) => ({ valor: p.codigo, texto: `${p.nombre} ${p.presentacion}` }))} />
-      <Campo label="Cantidad" value={cantidad} onChange={setCantidad} numero />
-      <Campo label="Precio unitario" value={precio} onChange={setPrecio} numero />
+      <Campo label="Cantidad *" value={cantidad} onChange={setCantidad} numero />
+      <Campo label="Precio unitario *" value={precio} onChange={setPrecio} numero />
       <Opciones label="Medio de pago" valor={medio} onChange={setMedio} opciones={MEDIOS_PAGO.map((m) => ({ valor: m }))} />
       <Campo label="Fecha (AAAA-MM-DD)" value={fecha} onChange={setFecha} />
       <Text style={[st.label, { fontSize: 16 }]}>Total: {fmt$(cant * pu)}</Text>
-      <Boton texto="Guardar venta" onPress={guardar} cargando={e.cargando} deshabilitado={mes.estado === 'CERRADO'} />
+      <Boton texto="Guardar venta" onPress={guardar} cargando={e.cargando} deshabilitado={mes.estado === 'CERRADO' || !cantidad.trim() || !precio.trim()} />
       <Aviso tipo="ok" texto={e.ok} />
       <Aviso tipo="error" texto={e.error} />
     </Pantalla>
