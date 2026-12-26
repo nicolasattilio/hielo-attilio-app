@@ -43,6 +43,7 @@ export default function Analisis() {
             <Text style={{ fontWeight: '700' }}>Ingreso vs egreso de hielo</Text>
             <Fila a="Producido" b={`${e.bolsasProducidas} bolsas · ${kg(e.kgProducidos)}`} />
             <Fila a="Vendido" b={`${e.bolsasVendidas} bolsas · ${kg(e.kgVendidos)}`} />
+            <Fila a="Regalado" b={`${e.bolsasRegaladas} bolsas · ${kg(e.kgRegalados)}`} />
             <Fila a="Vendido / producido" b={pc(e.pctVendido)} fuerte />
           </View>
           <View style={st.card}>
@@ -72,7 +73,7 @@ export default function Analisis() {
             {e.productos.map((p) => (
               <View key={p.codigo} style={{ gap: 2, paddingVertical: 4 }}>
                 <Text style={{ fontWeight: '600' }}>{p.presentacion}</Text>
-                <Fila a="Producidas / vendidas" b={`${p.producidas} / ${p.vendidas}`} />
+                <Fila a="Producidas / vendidas / regaladas" b={`${p.producidas} / ${p.vendidas} / ${p.regaladas}`} />
                 <Fila a="Plásticas compradas / perdidas" b={`${p.plasticosComprados} / ${p.plasticosPerdidos}`} />
                 <Fila a="Kg vendidos" b={kg(p.kgVendidos)} />
                 <Fila a="Ventas · precio promedio" b={`${fmt$(p.ventas)} · ${fmt$(p.precioPromedio)}`} />

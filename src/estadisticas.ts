@@ -14,7 +14,7 @@ export const CATEGORIAS_FIJAS = ['Agua', 'Luz', 'Bolsas', 'Cuota', 'Item'];
 
 export type EstProducto = {
   codigo: string; presentacion: string; kgUnidad: number;
-  producidas: number; vendidas: number;
+  producidas: number; vendidas: number; regaladas: number;
   kgProducidos: number; kgVendidos: number;
   plasticosComprados: number; plasticosConsumidos: number; plasticosPerdidos: number; pctPerdida: number;
   ventas: number; precioPromedio: number;
@@ -24,6 +24,7 @@ export type Estadistica = {
   mes: string;
   bolsasProducidas: number; kgProducidos: number;
   bolsasVendidas: number; kgVendidos: number;
+  bolsasRegaladas: number; kgRegalados: number;
   plasticosComprados: number; plasticosPerdidos: number;
   pctPerdida: number; pctVendido: number;
   cantVentas: number; ventas: number; ticketPromedio: number; precioPorKg: number;
@@ -58,7 +59,7 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
       const mp = m.productos.find((x) => x.codigo === codigo);
       p = {
         codigo, presentacion: mp?.presentacion ?? codigo, kgUnidad: mp?.kgUnidad ?? 0,
-        producidas: 0, vendidas: 0, kgProducidos: 0, kgVendidos: 0,
+        producidas: 0, vendidas: 0, regaladas: 0, kgProducidos: 0, kgVendidos: 0,
         plasticosComprados: 0, plasticosConsumidos: 0, plasticosPerdidos: 0, pctPerdida: 0, ventas: 0, precioPromedio: 0,
       };
       prods.set(codigo, p);
@@ -83,6 +84,7 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
     const p = prod(codigo);
     if (tipo === 'PRODUCCION') p.producidas += cant;
     else if (tipo === 'VENTA') p.vendidas += cant;
+    else if (tipo === 'REGALO') p.regaladas += cant;
   }
   let cantVentas = 0; let totalVentas = 0;
   const compradores = new Map<string, EstComprador>();
@@ -121,6 +123,7 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
     mes: mes.clave,
     bolsasProducidas, kgProducidos,
     bolsasVendidas: sum((p) => p.vendidas), kgVendidos,
+    bolsasRegaladas: sum((p) => p.regaladas), kgRegalados: sum((p) => p.regaladas * p.kgUnidad),
     plasticosComprados: sum((p) => p.plasticosComprados), plasticosPerdidos: sum((p) => p.plasticosPerdidos),
     pctPerdida: pct(sum((p) => p.plasticosPerdidos), sum((p) => p.plasticosConsumidos + p.plasticosPerdidos)),
     pctVendido: pct(kgVendidos, kgProducidos),

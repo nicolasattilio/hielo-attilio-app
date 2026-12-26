@@ -95,7 +95,7 @@ function asegurarAbierto(mes: Mes) {
   if (mes.estado === 'CERRADO') throw new Error(`El mes ${mes.clave} está cerrado`);
 }
 
-const RESTAN_STOCK = ['VENTA', 'AJUSTE-', 'PERDIDA'];
+const RESTAN_STOCK = ['VENTA', 'REGALO', 'AJUSTE-', 'PERDIDA'];
 
 /** Stock actual (final del mes en curso) de un código, según la hoja Cierre. */
 export async function stockActual(api: GoogleApi, mes: Mes, codigo: string) {
@@ -145,6 +145,16 @@ export async function registrarVenta(
   return nro;
 }
 
+/** Bolsas de hielo regaladas: salen del stock pero no son una venta (no van a la hoja Ventas ni suman plata). */
+export async function registrarRegalo(
+  api: GoogleApi, mes: Mes,
+  g: { fecha: string; codigo: string; cantidad: number; destinatario: string; obs: string; usuario: string },
+) {
+  await registrarMovimiento(api, mes, {
+    fecha: g.fecha, codigo: g.codigo, tipo: 'REGALO', cantidad: g.cantidad, referencia: g.destinatario.trim(), usuario: g.usuario, obs: g.obs.trim(),
+  });
+}
+
 export async function registrarGasto(
   api: GoogleApi, mes: Mes,
   g: { fecha: string; categoria: string; proveedor: string; detalle: string; monto: number; medio: string; comprobante: string; usuario: string },
@@ -189,7 +199,7 @@ export function hojaCierre(clave: string, codigos: string[]): (string | number)[
   const out: (string | number)[][] = [
     ['CIERRE DEL MES', `'${clave}`, 'Estado:', 'ABIERTO', '', '', ''],
     ['', '', '', '', '', '', ''],
-    ['Codigo', 'Stock inicial', 'Entradas (produccion/compra)', 'Salidas (venta/consumo)', 'Perdidas', 'Ajustes', 'Stock final'],
+    ['Codigo', 'Stock inicial', 'Entradas (produccion/compra)', 'Salidas (venta/regalo/consumo)', 'Perdidas', 'Ajustes', 'Stock final'],
   ];
   codigos.forEach((c, k) => {
     const r = 4 + k;
@@ -197,7 +207,7 @@ export function hojaCierre(clave: string, codigos: string[]): (string | number)[
       c,
       `=SUMIFS('Stock inicial'!B:B,'Stock inicial'!A:A,A${r})`,
       `=${sumTipo(r, 'PRODUCCION')}+${sumTipo(r, 'COMPRA')}`,
-      `=${sumTipo(r, 'VENTA')}+${sumTipo(r, 'CONSUMO')}`,
+      `=${sumTipo(r, 'VENTA')}+${sumTipo(r, 'REGALO')}+${sumTipo(r, 'CONSUMO')}`,
       `=${sumTipo(r, 'PERDIDA')}+${sumTipo(r, 'MERMA')}`,
       `=${sumTipo(r, 'AJUSTE+')}-${sumTipo(r, 'AJUSTE-')}`,
       `=B${r}+C${r}-D${r}-E${r}+F${r}`,
