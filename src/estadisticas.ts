@@ -7,6 +7,14 @@ const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
 const s = (v: unknown) => (v == null ? '' : String(v));
 const div = (a: number, b: number) => (b ? a / b : 0);
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/** Fecha de la planilla a AAAA-MM-DD: llega como número de serie de Sheets, o como texto si se cargó a mano. */
+const aIso = (v: unknown) => {
+  if (typeof v === 'number' && v > 0) return new Date((Math.floor(v) - 25569) * 86400000).toISOString().slice(0, 10);
+  const t = s(v).trim();
+  const dmy = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : '';
+};
 const pct = (a: number, b: number) => r2(div(a, b) * 100);
 
 /** Categorías de gasto con columna propia en la hoja Estadisticas (el resto va a "Otros"). */
@@ -33,7 +41,11 @@ export type Estadistica = {
   resultado: number; margenPorKg: number;
   productos: EstProducto[];
   compradores: EstComprador[];
+  dias: EstDia[];
 };
+
+/** Bolsas de hielo vendidas en un día (fecha AAAA-MM-DD; vacía si la planilla no tiene una fecha válida). */
+export type EstDia = { fecha: string; bolsas: number; productos: { codigo: string; presentacion: string; bolsas: number }[] };
 
 export type EstComprador = { nombre: string; compras: number; bolsas: number; kg: number; monto: number };
 export const ENCABEZADO_COMPRADORES = ['Mes', 'Proveedor', 'Compras', 'Bolsas', 'Kg', 'Monto $'];
@@ -88,9 +100,14 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
   }
   let cantVentas = 0; let totalVentas = 0;
   const compradores = new Map<string, EstComprador>();
+  const porDia = new Map<string, Map<string, number>>();
   for (const r of ventas) {
     if (!s(r[3])) continue;
     cantVentas += 1; totalVentas += n(r[6]); prod(s(r[3])).ventas += n(r[6]);
+    const fecha = aIso(r[0]);
+    const dia = porDia.get(fecha) ?? new Map<string, number>();
+    dia.set(s(r[3]), (dia.get(s(r[3])) ?? 0) + n(r[4]));
+    porDia.set(fecha, dia);
     // Agrupa por comprador sin distinguir mayúsculas ni espacios de más.
     const nombre = s(r[2]).trim().replace(/\s+/g, ' ') || 'Sin nombre';
     const clave = nombre.toLowerCase();
@@ -136,6 +153,13 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
     resultado, margenPorKg: r2(div(resultado, kgVendidos)),
     productos,
     compradores: [...compradores.values()].sort((a, b) => b.monto - a.monto || b.kg - a.kg),
+    // Del día más reciente al más viejo; los productos, en el orden de Maestros.
+    dias: [...porDia.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([fecha, cant]) => ({
+      fecha,
+      bolsas: [...cant.values()].reduce((a, v) => a + v, 0),
+      productos: productos.filter((p) => cant.get(p.codigo))
+        .map((p) => ({ codigo: p.codigo, presentacion: p.presentacion, bolsas: cant.get(p.codigo) ?? 0 })),
+    })),
   };
 }
 

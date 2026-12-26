@@ -7,6 +7,10 @@ import { Aviso, Boton, C, Pantalla, fmt$, st } from '../ui';
 type Hist = Awaited<ReturnType<typeof leerHistorial>>;
 const kg = (v: number) => `${v.toLocaleString('es-AR')} kg`;
 const pc = (v: number) => `${v.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`;
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+/** "2026-12-25" → "Viernes 25/12" */
+const nombreDia = (iso: string) =>
+  iso ? `${DIAS[new Date(`${iso}T00:00:00Z`).getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}` : 'Sin fecha';
 
 function Fila({ a, b, fuerte, color }: { a: string; b: string; fuerte?: boolean; color?: string }) {
   return (
@@ -86,6 +90,16 @@ export default function Analisis() {
             {e.compradores.slice(0, 15).map((c) => (
               <Fila key={c.nombre} a={`${c.nombre} · ${c.compras} compra${c.compras === 1 ? '' : 's'}`}
                 b={`${c.bolsas} bolsas · ${kg(c.kg)} · ${fmt$(c.monto)}`} />
+            ))}
+          </View>
+          <View style={st.card}>
+            <Text style={{ fontWeight: '700' }}>Bolsas de hielo vendidas por día</Text>
+            {e.dias.length === 0 && <Text>Todavía no hay ventas este mes.</Text>}
+            {e.dias.map((d, i) => (
+              <View key={d.fecha} style={[{ gap: 2, paddingVertical: 6 }, i > 0 && { borderTopWidth: 1, borderColor: C.borde }]}>
+                <Fila a={nombreDia(d.fecha)} b={`${d.bolsas} bolsa${d.bolsas === 1 ? '' : 's'}`} fuerte />
+                {d.productos.map((p) => <Fila key={p.codigo} a={p.presentacion} b={`${p.bolsas}`} />)}
+              </View>
             ))}
           </View>
         </>
