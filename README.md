@@ -22,7 +22,7 @@ Las planillas quedan solo en el Drive del administrador: la app pasa por un Apps
 - **Stock**: bolsas de hielo (producción y ajustes) y bolsas plásticas vacías (compras, pérdidas y ajustes). Producir hielo descuenta solo las bolsas plásticas del mismo tamaño; avisa cuando quedan menos del mínimo (`Maestros > Insumos`).
 - **Venta**: registra la venta y descuenta el stock automáticamente. Con la opción **Regalo** las bolsas salen del stock (movimiento `REGALO`) sin sumar a las ventas.
 - **Gasto**: gastos del mes.
-- **Análisis**: rendimiento del mes en curso (bolsas y kg producidos vs vendidos, merma, $ por kg, costo por kg, gastos por categoría), las bolsas de hielo vendidas por día y el historial de meses cerrados.
+- **Análisis**: rendimiento del mes en curso (bolsas y kg producidos vs vendidos, merma, $ por kg, costo por kg, gastos por categoría), las bolsas de hielo vendidas por día (y a quién) y el historial de meses cerrados.
 - **Cierre**: muestra y registra el reparto (gastos, % de inversión y ganancia entre los dos socios, configurable en `Maestros > Reparto`, registrado en `Maestros > Repartos`), guarda las estadísticas del mes en `Maestros > Estadisticas` y `Estadisticas productos`, cierra el mes, crea la planilla del mes siguiente con el stock final como inicial
   y marca el mes como CERRADO (la app no deja cargar más en un mes cerrado).
 

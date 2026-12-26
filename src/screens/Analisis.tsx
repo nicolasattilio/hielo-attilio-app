@@ -98,7 +98,17 @@ export default function Analisis() {
             {e.dias.map((d, i) => (
               <View key={d.fecha} style={[{ gap: 2, paddingVertical: 6 }, i > 0 && { borderTopWidth: 1, borderColor: C.borde }]}>
                 <Fila a={nombreDia(d.fecha)} b={`${d.bolsas} bolsa${d.bolsas === 1 ? '' : 's'}`} fuerte />
-                {d.productos.map((p) => <Fila key={p.codigo} a={p.presentacion} b={`${p.bolsas}`} />)}
+                {d.productos.map((p) => (
+                  <View key={p.codigo} style={{ gap: 2 }}>
+                    <Fila a={p.presentacion} b={`${p.bolsas}`} />
+                    {p.compradores.map((q) => (
+                      <View key={q.nombre} style={[st.fila, { paddingLeft: 12 }]}>
+                        <Text style={[st.ayuda, { flexShrink: 1 }]}>{q.nombre}</Text>
+                        <Text style={st.ayuda}>{q.bolsas}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ))}
               </View>
             ))}
           </View>

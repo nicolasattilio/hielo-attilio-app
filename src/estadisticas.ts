@@ -45,7 +45,8 @@ export type Estadistica = {
 };
 
 /** Bolsas de hielo vendidas en un día (fecha AAAA-MM-DD; vacía si la planilla no tiene una fecha válida). */
-export type EstDia = { fecha: string; bolsas: number; productos: { codigo: string; presentacion: string; bolsas: number }[] };
+export type EstDia = { fecha: string; bolsas: number; productos: EstDiaProducto[] };
+export type EstDiaProducto = { codigo: string; presentacion: string; bolsas: number; compradores: { nombre: string; bolsas: number }[] };
 
 export type EstComprador = { nombre: string; compras: number; bolsas: number; kg: number; monto: number };
 export const ENCABEZADO_COMPRADORES = ['Mes', 'Proveedor', 'Compras', 'Bolsas', 'Kg', 'Monto $'];
@@ -100,20 +101,23 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
   }
   let cantVentas = 0; let totalVentas = 0;
   const compradores = new Map<string, EstComprador>();
-  const porDia = new Map<string, Map<string, number>>();
+  // fecha → código → comprador (clave sin mayúsculas) → bolsas
+  const porDia = new Map<string, Map<string, Map<string, number>>>();
   for (const r of ventas) {
     if (!s(r[3])) continue;
     cantVentas += 1; totalVentas += n(r[6]); prod(s(r[3])).ventas += n(r[6]);
-    const fecha = aIso(r[0]);
-    const dia = porDia.get(fecha) ?? new Map<string, number>();
-    dia.set(s(r[3]), (dia.get(s(r[3])) ?? 0) + n(r[4]));
-    porDia.set(fecha, dia);
     // Agrupa por comprador sin distinguir mayúsculas ni espacios de más.
     const nombre = s(r[2]).trim().replace(/\s+/g, ' ') || 'Sin nombre';
     const clave = nombre.toLowerCase();
     const c = compradores.get(clave) ?? { nombre, compras: 0, bolsas: 0, kg: 0, monto: 0 };
     c.compras += 1; c.bolsas += n(r[4]); c.kg += n(r[4]) * prod(s(r[3])).kgUnidad; c.monto += n(r[6]);
     compradores.set(clave, c);
+    const fecha = aIso(r[0]);
+    const dia = porDia.get(fecha) ?? new Map<string, Map<string, number>>();
+    const delProducto = dia.get(s(r[3])) ?? new Map<string, number>();
+    delProducto.set(clave, (delProducto.get(clave) ?? 0) + n(r[4]));
+    dia.set(s(r[3]), delProducto);
+    porDia.set(fecha, dia);
   }
   const porCat: Record<string, number> = Object.fromEntries([...CATEGORIAS_FIJAS, 'Otros'].map((c) => [c, 0]));
   let totalGastos = 0;
@@ -154,12 +158,15 @@ export async function calcularEstadisticas(api: GoogleApi, m: Maestros, mes: Mes
     productos,
     compradores: [...compradores.values()].sort((a, b) => b.monto - a.monto || b.kg - a.kg),
     // Del día más reciente al más viejo; los productos, en el orden de Maestros.
-    dias: [...porDia.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([fecha, cant]) => ({
-      fecha,
-      bolsas: [...cant.values()].reduce((a, v) => a + v, 0),
-      productos: productos.filter((p) => cant.get(p.codigo))
-        .map((p) => ({ codigo: p.codigo, presentacion: p.presentacion, bolsas: cant.get(p.codigo) ?? 0 })),
-    })),
+    dias: [...porDia.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([fecha, dia]) => {
+      const delDia = productos.filter((p) => dia.has(p.codigo)).map((p) => {
+        const quienes = [...(dia.get(p.codigo) ?? [])]
+          .map(([clave, bolsas]) => ({ nombre: compradores.get(clave)?.nombre ?? clave, bolsas }))
+          .sort((a, b) => b.bolsas - a.bolsas);
+        return { codigo: p.codigo, presentacion: p.presentacion, bolsas: quienes.reduce((a, q) => a + q.bolsas, 0), compradores: quienes };
+      });
+      return { fecha, bolsas: delDia.reduce((a, p) => a + p.bolsas, 0), productos: delDia };
+    }),
   };
 }
 
